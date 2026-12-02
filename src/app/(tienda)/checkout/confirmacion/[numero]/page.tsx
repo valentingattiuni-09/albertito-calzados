@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { PurchaseTracker } from "@/components/analytics/PurchaseTracker";
 import { getSettings } from "@/lib/data/layout";
 import { formatPrice, whatsappLink } from "@/lib/format";
+import { whatsappDigits } from "@/lib/store-text";
 import { readReceipt } from "@/lib/orders/demo-receipt";
 import { getOrder } from "@/lib/orders/orders";
 import { hasSupabase } from "@/lib/supabase/clients";
@@ -182,14 +183,16 @@ export default async function ConfirmationPage({ params, searchParams }: PagePro
         <Link href="/" className="flex h-12 flex-1 items-center justify-center rounded-md bg-rojo text-sm font-bold uppercase text-blanco">
           Seguir comprando
         </Link>
+        {whatsappDigits(settings.whatsapp.number) && (
         <a
-          href={whatsappLink(settings.whatsapp.number, `¡Hola! Tengo una consulta sobre mi pedido ${order.number}.`)}
+          href={whatsappLink(whatsappDigits(settings.whatsapp.number), `¡Hola! Tengo una consulta sobre mi pedido ${order.number}.`)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-12 flex-1 items-center justify-center rounded-md border-2 border-azul text-sm font-bold uppercase"
         >
           Consultá por WhatsApp
         </a>
+        )}
       </div>
     </div>
   );

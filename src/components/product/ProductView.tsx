@@ -9,6 +9,7 @@ import { analytics } from "@/lib/analytics";
 import { addToCart } from "@/lib/cart/store";
 import type { PaymentPromo, ProductDetail } from "@/lib/data/types";
 import { formatPrice, whatsappLink } from "@/lib/format";
+import { whatsappDigits } from "@/lib/store-text";
 import { priceWithoutTaxes } from "@/lib/pricing";
 import { FavoriteButton } from "./FavoriteButton";
 import { Gallery } from "./Gallery";
@@ -250,14 +251,17 @@ export function ProductView({ product: p, promos, initialColor, whatsappNumber, 
             {added ? `${p.name} talle ${size} agregado al carrito` : ""}
           </p>
 
-          <a
-            href={whatsappLink(whatsappNumber, waText)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 flex h-12 items-center justify-center gap-2 rounded-md bg-whatsapp text-sm font-bold text-blanco hover:bg-whatsapp-oscuro"
-          >
-            <WhatsAppIcon size={20} /> Consultá por WhatsApp
-          </a>
+          {/* Sin número cargado en la Configuración: sin botón (abriría wa.me/ sin destino) */}
+          {whatsappDigits(whatsappNumber) && (
+            <a
+              href={whatsappLink(whatsappDigits(whatsappNumber), waText)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex h-12 items-center justify-center gap-2 rounded-md bg-whatsapp text-sm font-bold text-blanco hover:bg-whatsapp-oscuro"
+            >
+              <WhatsAppIcon size={20} /> Consultá por WhatsApp
+            </a>
+          )}
 
           {/* Envío: con el talle elegido cotiza esa variante; si no, el producto */}
           <div className="mt-6">
