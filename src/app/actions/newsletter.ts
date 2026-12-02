@@ -1,6 +1,8 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { isBackoffice } from "@/lib/backoffice/source";
+import { NEWSLETTER_THANKS } from "@/lib/newsletter";
 import { demoDb } from "@/lib/demo/db";
 import { hasSupabase, publicClient } from "@/lib/supabase/clients";
 
@@ -22,6 +24,12 @@ export async function subscribeNewsletter(_prev: NewsletterState, form: FormData
   if (preference && !PREFERENCES.includes(preference)) return { ok: false, message: "Elegí para quién comprás." };
   if (birthDate && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return { ok: false, message: "Revisá la fecha de nacimiento." };
 
+  // Back office: todavía no guarda las suscripciones (no hay endpoint). Se agradece y se registra SOLO que hubo una, sin el mail ni otros
+  // datos personales; cuando exista el endpoint, se manda ahí.
+  if (isBackoffice()) {
+    console.info(`[newsletter] suscripción recibida (origen: ${["home", "footer", "popup"].includes(source) ? source : "otro"}); todavía no se guarda`);
+    return { ok: true, message: NEWSLETTER_THANKS };
+  }
   if (!hasSupabase) {
     console.info("[newsletter:demo]", { email, preference, birthDate, source });
     const subs = demoDb().subscribers;

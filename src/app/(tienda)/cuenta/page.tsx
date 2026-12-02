@@ -3,6 +3,7 @@ import { Breadcrumb } from "@/components/catalog/Breadcrumb";
 import { WhatsAppIcon } from "@/components/ui/icons";
 import { getSettings } from "@/lib/data/layout";
 import { whatsappLink } from "@/lib/format";
+import { whatsappDigits } from "@/lib/store-text";
 import { TrackOrderForm } from "./TrackOrderForm";
 
 export const metadata: Metadata = { title: "Mi cuenta", robots: { index: false } };
@@ -35,14 +36,16 @@ export default async function AccountPage() {
             Muy pronto vas a poder crear tu cuenta para ver todos tus pedidos, guardar tus direcciones y tus favoritos.
           </p>
           <p className="mt-2 text-sm leading-relaxed">Mientras tanto, comprá como invitado: es rápido y no hace falta registrarse.</p>
+          {whatsappDigits(whatsapp.number) && (
           <a
-            href={whatsappLink(whatsapp.number, "¡Hola! Tengo una consulta sobre mi pedido.")}
+            href={whatsappLink(whatsappDigits(whatsapp.number), "¡Hola! Tengo una consulta sobre mi pedido.")}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-5 flex h-12 items-center justify-center gap-2 rounded-md bg-whatsapp text-sm font-bold uppercase text-blanco hover:bg-whatsapp-oscuro"
           >
             <WhatsAppIcon size={20} /> Consultá por WhatsApp
           </a>
+          )}
         </section>
       </div>
     </div>

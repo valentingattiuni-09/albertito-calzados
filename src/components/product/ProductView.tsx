@@ -9,6 +9,7 @@ import { analytics } from "@/lib/analytics";
 import { addToCart } from "@/lib/cart/store";
 import type { PaymentPromo, ProductDetail } from "@/lib/data/types";
 import { formatPrice, whatsappLink } from "@/lib/format";
+import { whatsappDigits } from "@/lib/store-text";
 import { priceWithoutTaxes } from "@/lib/pricing";
 import { FavoriteButton } from "./FavoriteButton";
 import { Gallery } from "./Gallery";
@@ -24,9 +25,13 @@ type Props = {
   taxFactor: number;
   kids: boolean;
   storeAddress: string;
+  /** Fase A con el back office: compras y cotización de envío apagadas (se muestra este aviso) */
+  checkoutClosed?: string;
+  /** false con el back office: no hay pago en efectivo */
+  cashAvailable?: boolean;
 };
 
-export function ProductView({ product: p, promos, initialColor, whatsappNumber, taxFactor, kids, storeAddress }: Props) {
+export function ProductView({ product: p, promos, initialColor, whatsappNumber, taxFactor, kids, storeAddress, checkoutClosed, cashAvailable = true }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const [color, setColor] = useState(initialColor);
@@ -126,7 +131,7 @@ export function ProductView({ product: p, promos, initialColor, whatsappNumber, 
           </div>
 
           <div className="mt-5">
-            <PaymentsInfo price={p.price} promos={promos} />
+            <PaymentsInfo price={p.price} promos={promos} cash={cashAvailable} />
           </div>
 
           {/* Color */}
@@ -246,18 +251,25 @@ export function ProductView({ product: p, promos, initialColor, whatsappNumber, 
             {added ? `${p.name} talle ${size} agregado al carrito` : ""}
           </p>
 
-          <a
-            href={whatsappLink(whatsappNumber, waText)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 flex h-12 items-center justify-center gap-2 rounded-md bg-whatsapp text-sm font-bold text-blanco hover:bg-whatsapp-oscuro"
-          >
-            <WhatsAppIcon size={20} /> Consultá por WhatsApp
-          </a>
+          {/* Sin número cargado en la Configuración: sin botón (abriría wa.me/ sin destino) */}
+          {whatsappDigits(whatsappNumber) && (
+            <a
+              href={whatsappLink(whatsappDigits(whatsappNumber), waText)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex h-12 items-center justify-center gap-2 rounded-md bg-whatsapp text-sm font-bold text-blanco hover:bg-whatsapp-oscuro"
+            >
+              <WhatsAppIcon size={20} /> Consultá por WhatsApp
+            </a>
+          )}
 
           {/* Envío: con el talle elegido cotiza esa variante; si no, el producto */}
           <div className="mt-6">
-            <ShippingQuoter request={variant ? { items: [{ variantId: variant.id, qty }] } : { productId: p.id, qty }} />
+            {checkoutClosed ? (
+              <p role="note" className="text-sm font-medium">{checkoutClosed}</p>
+            ) : (
+              <ShippingQuoter request={variant ? { items: [{ variantId: variant.id, qty }] } : { productId: p.id, qty }} />
+            )}
             <p className="mt-2 text-xs text-gris-tinta">Retiro gratis en el local: {storeAddress}.</p>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PaymentsSoon } from "@/components/checkout/PaymentsSoon";
 import { PaymentLogo } from "@/components/ui/PaymentLogo";
 import { ShippingQuoter, type QuoteState } from "@/components/shipping/ShippingQuoter";
 import { CloseIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
@@ -10,6 +11,7 @@ import { useShippingPrefs } from "@/lib/cart/shipping-store";
 import { useCartItems, writeCart, type CartItem } from "@/lib/cart/store";
 import type { PaymentPromo } from "@/lib/data/types";
 import { formatPrice } from "@/lib/format";
+import { usePaymentsAvailable } from "@/lib/payments/availability";
 import { bestInstallment } from "@/lib/pricing";
 
 type ValidatedLine = { variantId: string; price: number; qty: number; stock: number; issue: "sin_stock" | "stock_ajustado" | "no_disponible" | null };
@@ -45,13 +47,20 @@ export async function syncCart(items: CartItem[]): Promise<{ notices: string[]; 
  * Carrito lateral: se abre al agregar un par (o tocando el ícono), sin salir de la página.
  * Valida stock al abrirse, cotiza el envío y muestra total y cuotas sin interés.
  */
-export function CartDrawer({ promos }: { promos: PaymentPromo[] }) {
+/**
+ * `checkoutClosed`: compras apagadas por configuración (aviso en lugar del botón).
+ * Con el back office, además, si no hay ningún medio de pago activo (`providers: []`) muestra «Muy pronto…» con WhatsApp en lugar de «Iniciar compra».
+ * Se consulta en vivo cada vez que se abre: cuando se activa un medio, el botón vuelve solo.
+ */
+export function CartDrawer({ promos, checkoutClosed, backoffice = false, whatsappNumber }: { promos: PaymentPromo[]; checkoutClosed?: string; backoffice?: boolean; whatsappNumber?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const items = useCartItems();
   const prefs = useShippingPrefs();
   const [notices, setNotices] = useState<string[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
   const [quote, setQuote] = useState<QuoteState>(null);
+  const { available, refresh } = usePaymentsAvailable(backoffice);
+  const soon = backoffice && available === false;
 
   const open = useCallback(() => {
     if (!ref.current?.open) ref.current?.showModal();
@@ -62,11 +71,12 @@ export function CartDrawer({ promos }: { promos: PaymentPromo[] }) {
     } catch {
       current = [];
     }
+    refresh();
     void syncCart(current).then((r) => {
       setNotices(r.notices);
       setStock(r.stock);
     });
-  }, []);
+  }, [refresh]);
 
   useEffect(() => {
     window.addEventListener("albertito:open-cart", open);
@@ -176,9 +186,12 @@ export function CartDrawer({ promos }: { promos: PaymentPromo[] }) {
                 ))}
               </ul>
 
-              <div className="mt-4">
-                <ShippingQuoter request={{ items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }} selectable onQuote={setQuote} />
-              </div>
+              {/* Con las compras cerradas (fase A con el back office) no se cotiza envío */}
+              {!checkoutClosed && (
+                <div className="mt-4">
+                  <ShippingQuoter request={{ items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }} selectable onQuote={setQuote} />
+                </div>
+              )}
             </div>
 
             <div className="border-t border-azul/15 px-5 py-4 [padding-bottom:max(1rem,env(safe-area-inset-bottom))]">
@@ -187,16 +200,18 @@ export function CartDrawer({ promos }: { promos: PaymentPromo[] }) {
                   <dt>Subtotal</dt>
                   <dd className="font-semibold">{formatPrice(subtotal)}</dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt>Envío</dt>
-                  <dd className="font-semibold">
-                    {option ? (
-                      option.price === 0 ? "Gratis" : formatPrice(option.price)
-                    ) : (
-                      <span className="font-normal text-gris-tinta">{quote ? "Elegí una opción" : "Ingresá tu código postal"}</span>
-                    )}
-                  </dd>
-                </div>
+                {!checkoutClosed && (
+                  <div className="flex justify-between">
+                    <dt>Envío</dt>
+                    <dd className="font-semibold">
+                      {option ? (
+                        option.price === 0 ? "Gratis" : formatPrice(option.price)
+                      ) : (
+                        <span className="font-normal text-gris-tinta">{quote ? "Elegí una opción" : "Ingresá tu código postal"}</span>
+                      )}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex items-baseline justify-between pt-1 text-base">
                   <dt className="font-bold uppercase">Total</dt>
                   <dd className="text-xl font-bold">{formatPrice(total)}</dd>
@@ -210,12 +225,30 @@ export function CartDrawer({ promos }: { promos: PaymentPromo[] }) {
                   </p>
                 )}
               </dl>
-              <Link
-                href="/checkout"
-                className="mt-4 flex h-14 items-center justify-center rounded-md bg-rojo text-base font-bold uppercase tracking-wide text-blanco hover:opacity-90"
-              >
-                Iniciar compra
-              </Link>
+              {soon ? (
+                <PaymentsSoon whatsappNumber={whatsappNumber} className="mt-4" />
+              ) : checkoutClosed ? (
+                <>
+                  <button
+                    type="button"
+                    disabled
+                    aria-describedby="checkout-closed"
+                    className="mt-4 flex h-14 w-full cursor-not-allowed items-center justify-center rounded-md bg-rojo text-base font-bold uppercase tracking-wide text-blanco opacity-50"
+                  >
+                    Iniciar compra
+                  </button>
+                  <p id="checkout-closed" role="note" className="mt-2 rounded-md bg-azul/5 p-3 text-sm font-medium">
+                    {checkoutClosed}
+                  </p>
+                </>
+              ) : (
+                <Link
+                  href="/checkout"
+                  className="mt-4 flex h-14 items-center justify-center rounded-md bg-rojo text-base font-bold uppercase tracking-wide text-blanco hover:opacity-90"
+                >
+                  Iniciar compra
+                </Link>
+              )}
               <button type="button" onClick={close} className="mt-2 flex min-h-11 w-full items-center justify-center text-sm font-semibold underline underline-offset-4">
                 Seguir comprando
               </button>

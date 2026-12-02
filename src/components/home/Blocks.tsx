@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CardIcon, ChevronRightIcon, InstagramIcon, SwapIcon, TruckIcon } from "@/components/ui/icons";
+import { isBackoffice } from "@/lib/backoffice/source";
 import { PaymentLogo } from "@/components/ui/PaymentLogo";
 import type { NavSection, PaymentPromo } from "@/lib/data/types";
 import { formatPrice } from "@/lib/format";
+import { instagramHandle, placeLine } from "@/lib/store-text";
 
 export function SectionTitle({
   id,
@@ -52,7 +54,8 @@ export function BenefitsRow({ promos }: { promos: PaymentPromo[] }) {
         </span>
       ),
     })),
-    { icon: <CardIcon />, title: "Pagá en efectivo", text: "Pago Fácil y Rapipago" },
+    // Con el back office no hay efectivo
+    ...(isBackoffice() ? [{ icon: <CardIcon />, title: "Pagá con Mercado Pago", text: "O con tu tarjeta, en la tienda" }] : [{ icon: <CardIcon />, title: "Pagá en efectivo", text: "Pago Fácil y Rapipago" }]),
     { icon: <TruckIcon />, title: "Envíos a todo el país", text: "Andreani y Correo Argentino" },
     { icon: <SwapIcon />, title: "Cambiá gratis en el local", text: "Edison 15, Villa Mercedes" },
   ];
@@ -79,6 +82,8 @@ export function BenefitsRow({ promos }: { promos: PaymentPromo[] }) {
 
 /** 5 tarjetas grandes para entrar a cada sección. */
 export function SectionCards({ sections }: { sections: NavSection[] }) {
+  // Sin secciones cargadas en el back office: nada (antes quedaba el título «Elegí tu sección» solo)
+  if (sections.length === 0) return null;
   return (
     <section aria-labelledby="secciones-home" className="mx-auto max-w-tienda px-4 lg:px-6">
       <SectionTitle id="secciones-home">Elegí tu sección</SectionTitle>
@@ -132,6 +137,7 @@ export function PaymentPromosBlock({ promos }: { promos: PaymentPromo[] }) {
             </p>
           </li>
         ))}
+        {!isBackoffice() && (
         <li className={`flex flex-col justify-between rounded-lg border border-azul/15 p-4 sm:p-5 ${promos.length % 2 === 0 ? "col-span-2 lg:col-span-1" : ""}`}>
           <div className="flex h-8 items-center">
             <span className="text-base font-bold">Pago Fácil y Rapipago</span>
@@ -142,6 +148,7 @@ export function PaymentPromosBlock({ promos }: { promos: PaymentPromo[] }) {
           </p>
           <p className="mt-2 text-xs italic text-gris-tinta">Te damos el código al terminar la compra</p>
         </li>
+        )}
       </ul>
     </section>
   );
@@ -149,12 +156,15 @@ export function PaymentPromosBlock({ promos }: { promos: PaymentPromo[] }) {
 
 /** "Desde 1977, parte de tu historia". */
 export function StoryBlock({ instagram, address, city }: { instagram: string; address: string; city: string }) {
+  // Con la Configuración vacía, sin huecos («en , », «Pasá por .», «Seguinos en @»): cada frase aparece solo con su dato
+  const place = placeLine(address, city);
+  const handle = instagramHandle(instagram);
   return (
     <section aria-labelledby="historia" className="mx-auto max-w-tienda px-4 lg:px-6">
       <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
         <Image
           src="/demo/local.svg"
-          alt={`Local de Albertito Calzados en ${address}, ${city}`}
+          alt={place ? `Local de Albertito Calzados en ${place}` : "Local de Albertito Calzados"}
           width={800}
           height={600}
           className="h-auto w-full rounded-lg"
@@ -167,16 +177,18 @@ export function StoryBlock({ instagram, address, city }: { instagram: string; ad
           <div className="mt-4 space-y-3 leading-relaxed">
             <p>Generaciones de familias de Villa Mercedes eligieron acá su primer par de zapatitos.</p>
             <p>El calzado del cole, el del trabajo y el de salir. Seguimos igual: variedad, buenos precios y atención de barrio.</p>
-            <p className="font-semibold">Pasá por {address}. Probalos, caminá y decidí.</p>
+            <p className="font-semibold">{address.trim() ? <>Pasá por {address.trim()}. </> : <>Pasá por el local. </>}Probalos, caminá y decidí.</p>
           </div>
+          {handle && (
           <a
-            href={`https://instagram.com/${instagram}`}
+            href={`https://instagram.com/${handle}`}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-6 inline-flex h-12 items-center gap-2 rounded-md border-2 border-azul px-5 text-sm font-bold uppercase hover:bg-azul hover:text-blanco"
           >
-            <InstagramIcon size={20} /> Seguinos en @{instagram}
+            <InstagramIcon size={20} /> Seguinos en @{handle}
           </a>
+          )}
         </div>
       </div>
     </section>

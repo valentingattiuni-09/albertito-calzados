@@ -3,17 +3,22 @@ import { Breadcrumb } from "@/components/catalog/Breadcrumb";
 import { ClockIcon, InstagramIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { getSettings } from "@/lib/data/layout";
 import { whatsappLink } from "@/lib/format";
+import { instagramHandle, placeLine, whatsappDigits } from "@/lib/store-text";
 
 export const metadata: Metadata = { title: "Contacto", description: "Escribinos por WhatsApp o pasá por el local.", alternates: { canonical: "/contacto" } };
 
 export default async function ContactPage() {
   const { store, whatsapp } = await getSettings();
+  // Cada canal aparece solo si su dato está cargado en la Configuración (sin «WhatsApp » vacío, «@» ni «, , »)
+  const wa = whatsappDigits(whatsapp.number);
+  const handle = instagramHandle(store.instagram);
+  const place = placeLine(store.address, store.city, store.province);
   const items = [
-    { icon: <WhatsAppIcon size={22} className="text-whatsapp" />, label: `WhatsApp ${whatsapp.display}`, href: whatsappLink(whatsapp.number, "¡Hola! Tengo una consulta.") },
-    { icon: <InstagramIcon size={22} />, label: `@${store.instagram}`, href: `https://instagram.com/${store.instagram}` },
-    { icon: <PinIcon size={22} />, label: `${store.address}, ${store.city}, ${store.province}`, href: `https://maps.google.com/?q=${encodeURIComponent(`${store.address}, ${store.city}, ${store.province}`)}` },
-    { icon: <ClockIcon size={22} />, label: store.hoursDetail, href: null },
-  ];
+    wa && { icon: <WhatsAppIcon size={22} className="text-whatsapp" />, label: placeLine(`WhatsApp ${whatsapp.display}`), href: whatsappLink(wa, "¡Hola! Tengo una consulta.") },
+    handle && { icon: <InstagramIcon size={22} />, label: `@${handle}`, href: `https://instagram.com/${handle}` },
+    place && { icon: <PinIcon size={22} />, label: place, href: `https://maps.google.com/?q=${encodeURIComponent(place)}` },
+    store.hoursDetail.trim() && { icon: <ClockIcon size={22} />, label: store.hoursDetail.trim(), href: null },
+  ].filter((it) => !!it);
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 lg:px-6">
       <Breadcrumb items={[{ name: "Contacto", href: "/contacto" }]} />

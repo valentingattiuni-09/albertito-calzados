@@ -6,6 +6,7 @@ import { useId, useRef, useState } from "react";
 import { ChevronDownIcon, CloseIcon, MenuIcon, UserIcon, WhatsAppIcon } from "@/components/ui/icons";
 import type { NavSection, StoreSettings } from "@/lib/data/types";
 import { whatsappLink } from "@/lib/format";
+import { whatsappDigits } from "@/lib/store-text";
 
 /**
  * Menú mobile: panel lateral con acordeón (estilo Tate).
@@ -105,9 +106,10 @@ export function MobileMenu({ sections, settings }: { sections: NavSection[]; set
                   <UserIcon size={20} /> Mi cuenta
                 </Link>
               </li>
+              {whatsappDigits(settings.whatsapp.number) && (
               <li>
                 <a
-                  href={whatsappLink(settings.whatsapp.number, "¡Hola! Tengo una consulta.")}
+                  href={whatsappLink(whatsappDigits(settings.whatsapp.number), "¡Hola! Tengo una consulta.")}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex min-h-11 items-center gap-3 font-medium"
@@ -115,6 +117,7 @@ export function MobileMenu({ sections, settings }: { sections: NavSection[]; set
                   <WhatsAppIcon size={20} className="text-whatsapp" /> Escribinos por WhatsApp
                 </a>
               </li>
+              )}
             </ul>
           </nav>
         </div>

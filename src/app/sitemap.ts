@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: url("/"), changeFrequency: "daily", priority: 1 },
+    { url: url("/productos"), changeFrequency: "daily", priority: 0.9 },
     ...nav.flatMap((s) => [
       { url: url(s.href), changeFrequency: "daily" as const, priority: 0.8 },
       ...s.children.map((c) => ({ url: url(c.href), changeFrequency: "daily" as const, priority: 0.7 })),

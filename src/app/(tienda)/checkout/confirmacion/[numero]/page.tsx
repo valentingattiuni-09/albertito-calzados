@@ -1,11 +1,15 @@
 import { PaymentLogo } from "@/components/ui/PaymentLogo";
+import { BoConfirmation } from "@/components/checkout/BoConfirmation";
+import { isBackoffice } from "@/lib/backoffice/source";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PurchaseTracker } from "@/components/analytics/PurchaseTracker";
 import { getSettings } from "@/lib/data/layout";
 import { formatPrice, whatsappLink } from "@/lib/format";
+import { whatsappDigits } from "@/lib/store-text";
 import { readReceipt } from "@/lib/orders/demo-receipt";
 import { getOrder } from "@/lib/orders/orders";
 import { hasSupabase } from "@/lib/supabase/clients";
@@ -24,6 +28,13 @@ const BRAND_LABEL: Record<string, string> = {
 const dateFmt = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Argentina/Buenos_Aires" });
 
 export default async function ConfirmationPage({ params, searchParams }: PageProps<"/checkout/confirmacion/[numero]">) {
+  // Con el back office: el pedido sale de la API con el token de la cookie (nunca de la URL)
+  if (isBackoffice())
+    return (
+      <Suspense fallback={<p className="mx-auto max-w-3xl px-4 py-10 text-sm lg:px-6">Cargando tu pedido…</p>}>
+        <BoConfirmation numero={params.then((p) => p.numero)} />
+      </Suspense>
+    );
   const [{ numero }, sp, settings] = await Promise.all([params, searchParams, getSettings()]);
   const token = typeof sp.t === "string" ? sp.t : "";
   // Modo demo: si esta instancia no tiene el pedido en memoria, se usa el comprobante firmado
@@ -172,14 +183,16 @@ export default async function ConfirmationPage({ params, searchParams }: PagePro
         <Link href="/" className="flex h-12 flex-1 items-center justify-center rounded-md bg-rojo text-sm font-bold uppercase text-blanco">
           Seguir comprando
         </Link>
+        {whatsappDigits(settings.whatsapp.number) && (
         <a
-          href={whatsappLink(settings.whatsapp.number, `¡Hola! Tengo una consulta sobre mi pedido ${order.number}.`)}
+          href={whatsappLink(whatsappDigits(settings.whatsapp.number), `¡Hola! Tengo una consulta sobre mi pedido ${order.number}.`)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-12 flex-1 items-center justify-center rounded-md border-2 border-azul text-sm font-bold uppercase"
         >
           Consultá por WhatsApp
         </a>
+        )}
       </div>
     </div>
   );

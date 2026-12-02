@@ -1,10 +1,12 @@
 import { PaymentLogo } from "@/components/ui/PaymentLogo";
 import { paymentLogo } from "@/lib/payment-logos";
+import { isBackoffice } from "@/lib/backoffice/source";
 import Image from "next/image";
 import Link from "next/link";
 import { ClockIcon, InstagramIcon, PinIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { getPaymentPromos, getSettings } from "@/lib/data/layout";
 import { whatsappLink } from "@/lib/format";
+import { instagramHandle, placeLine, whatsappDigits } from "@/lib/store-text";
 import { FooterNewsletter } from "./FooterNewsletter";
 
 const AYUDA = [
@@ -51,6 +53,11 @@ function Mark({ label }: { label: string }) {
 export async function SiteFooter() {
   const [settings, promos] = await Promise.all([getSettings(), getPaymentPromos()]);
   const { store, whatsapp } = settings;
+  // Con la Configuración del back office vacía, cada dato aparece solo si está cargado (sin «, , » ni links a instagram.com/)
+  const handle = instagramHandle(store.instagram);
+  const wa = whatsappDigits(whatsapp.number);
+  const place = placeLine(store.address, store.city, store.province);
+  const hours = store.hoursDetail.trim();
 
   return (
     <footer className="on-dark mt-16 bg-azul text-blanco">
@@ -69,24 +76,28 @@ export async function SiteFooter() {
             </Link>
             <p className="mt-3 text-lg font-bold">Pisá fuerte. Caminá feliz.</p>
             <div className="mt-4 flex gap-2">
+              {handle && (
               <a
-                href={`https://instagram.com/${store.instagram}`}
+                href={`https://instagram.com/${handle}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Instagram @${store.instagram}`}
+                aria-label={`Instagram @${handle}`}
                 className="flex size-11 items-center justify-center rounded-full border border-blanco/40 hover:bg-white/10"
               >
                 <InstagramIcon size={20} />
               </a>
+              )}
+              {wa && (
               <a
-                href={whatsappLink(whatsapp.number, "¡Hola! Tengo una consulta.")}
+                href={whatsappLink(wa, "¡Hola! Tengo una consulta.")}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`WhatsApp ${whatsapp.display}`}
+                aria-label={whatsapp.display.trim() ? `WhatsApp ${whatsapp.display.trim()}` : "WhatsApp"}
                 className="flex size-11 items-center justify-center rounded-full bg-whatsapp text-blanco hover:bg-whatsapp-oscuro"
               >
                 <WhatsAppIcon size={20} />
               </a>
+              )}
             </div>
           </div>
 
@@ -109,16 +120,18 @@ export async function SiteFooter() {
               <li>
                 <FooterLink href="/nosotros">Nosotros</FooterLink>
               </li>
-              <li className="flex gap-2">
-                <PinIcon size={18} className="mt-0.5 shrink-0" />
-                <span>
-                  {store.address}, {store.city}, {store.province}
-                </span>
-              </li>
-              <li className="flex gap-2">
-                <ClockIcon size={18} className="mt-0.5 shrink-0" />
-                <span>{store.hoursDetail}</span>
-              </li>
+              {place && (
+                <li className="flex gap-2">
+                  <PinIcon size={18} className="mt-0.5 shrink-0" />
+                  <span>{place}</span>
+                </li>
+              )}
+              {hours && (
+                <li className="flex gap-2">
+                  <ClockIcon size={18} className="mt-0.5 shrink-0" />
+                  <span>{hours}</span>
+                </li>
+              )}
               <li>
                 <FooterLink href="/contacto">Contacto</FooterLink>
               </li>
@@ -174,8 +187,15 @@ export async function SiteFooter() {
                 ),
               )}
               <Mark label="Débito" />
-              <Mark label="Pago Fácil" />
-              <Mark label="Rapipago" />
+              {/* Con el back office no hay efectivo: tarjeta (Payway) y Mercado Pago */}
+              {isBackoffice() ? (
+                <Mark label="Mercado Pago" />
+              ) : (
+                <>
+                  <Mark label="Pago Fácil" />
+                  <Mark label="Rapipago" />
+                </>
+              )}
             </ul>
           </div>
           <div>

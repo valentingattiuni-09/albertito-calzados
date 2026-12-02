@@ -1,13 +1,17 @@
 import { WhatsAppIcon } from "@/components/ui/icons";
 import { getSettings } from "@/lib/data/layout";
 import { whatsappLink } from "@/lib/format";
+import { whatsappDigits } from "@/lib/store-text";
 
 /** Botón flotante de WhatsApp, abajo a la derecha en todo el sitio. */
 export async function WhatsAppFab() {
   const { whatsapp } = await getSettings();
+  const number = whatsappDigits(whatsapp.number);
+  // Sin número cargado en la Configuración: sin botón (antes abría wa.me/ sin destino)
+  if (!number) return null;
   return (
     <a
-      href={whatsappLink(whatsapp.number, "¡Hola! Tengo una consulta.")}
+      href={whatsappLink(number, "¡Hola! Tengo una consulta.")}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escribinos por WhatsApp"

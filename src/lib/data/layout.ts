@@ -1,6 +1,9 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { hasSupabase, publicClient } from "@/lib/supabase/clients";
+import { isBackoffice } from "@/lib/backoffice/source";
+import { boNavigation, boPaymentPromos, boSettings, boTopbar } from "@/lib/backoffice/store";
+import { orEmptyDuringBuild } from "@/lib/backoffice/build";
 import { TAGS } from "./tags";
 import type { NavSection, PaymentPromo, StoreSettings, TopbarMessage } from "./types";
 import { demoSettings } from "@/lib/demo/catalog";
@@ -47,12 +50,21 @@ function buildNav(rows: CategoryRow[]): NavSection[] {
     }));
 }
 
-/** Secciones y subsecciones activas, en orden (header, mega menú, menú mobile, footer). */
+/** Secciones y subsecciones activas, en orden (header, mega menú, menú mobile, footer). Sin secciones todavía: lista vacía. */
 export async function getNavigation(): Promise<NavSection[]> {
+  return (await getNavigationOrUnknown()) ?? [];
+}
+
+/**
+ * Igual que getNavigation, pero distingue «no hay secciones» (`[]`, respuesta real de la API) de «no se sabe» (`null`: el build
+ * corrió sin la API y todavía no se pudo leer). Solo el layout la usa, para decidir si muestra la página «Estamos actualizando la tienda».
+ */
+export async function getNavigationOrUnknown(): Promise<NavSection[] | null> {
   "use cache";
   cacheTag(TAGS.categories);
   cacheLife("hours");
 
+  if (isBackoffice()) return orEmptyDuringBuild<NavSection[] | null>(boNavigation, null, "menú");
   if (!hasSupabase) {
     return buildNav(
       demoDb().categories.filter((c) => c.active).map((c) => ({
@@ -86,6 +98,8 @@ export async function getPaymentPromos(): Promise<PaymentPromo[]> {
   cacheTag(TAGS.promos);
   cacheLife("minutes");
 
+  // Back office (fase C): salen de los planes de cuotas que acepta el checkout
+  if (isBackoffice()) return orEmptyDuringBuild(boPaymentPromos, [], "promos de cuotas");
   if (!hasSupabase) {
     return demoDb()
       .promos.filter((p) => p.active && withinDates(p.startsAt, p.endsAt))
@@ -125,6 +139,8 @@ export async function getTopbarMessages(): Promise<TopbarMessage[]> {
   cacheTag(TAGS.promos);
   cacheLife("minutes");
 
+  // Back office (fase C): los mensajes vigentes de la API
+  if (isBackoffice()) return orEmptyDuringBuild(boTopbar, [], "barra superior");
   if (!hasSupabase) {
     return demoDb()
       .topbar.filter((m) => m.active)
@@ -149,6 +165,15 @@ export async function getSettings(): Promise<StoreSettings> {
   cacheTag(TAGS.settings);
   cacheLife("hours");
 
+  if (isBackoffice()) {
+    const blank: StoreSettings = {
+      whatsapp: { number: "", display: "" },
+      store: { address: "", city: "", province: "", hours: "", hoursDetail: "", instagram: "", email: "" },
+      newsletterPopup: { ...DEFAULT_SETTINGS.newsletterPopup, enabled: false },
+      tax: DEFAULT_SETTINGS.tax,
+    };
+    return orEmptyDuringBuild(boSettings, blank, "configuración");
+  }
   if (!hasSupabase) {
     const st = demoDb().settings;
     return {
