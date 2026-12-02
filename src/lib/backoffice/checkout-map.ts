@@ -326,5 +326,12 @@ export const resumeStorageKey = (pathname: string) => `albertito:reintento:${pat
 export const RESUME_CAPTURE_SCRIPT =
   "(function(){try{var m=/^#r=(\\d{9,11}\\.[A-Za-z0-9_-]{43})$/.exec(location.hash);if(m){sessionStorage.setItem('albertito:reintento:'+location.pathname,m[1]);history.replaceState(null,'',location.pathname+location.search);}}catch(e){}})();";
 
+/**
+ * Script inline del <head> (corre ANTES que GA4 y el Pixel): saca de la barra el `?result=` con el que Payway vuelve a la confirmación. Trae datos del
+ * pago (sin firma) que la web NO usa: el estado sale siempre de la API, que se lo pregunta a Payway. Conserva el resto de la query y el `#`.
+ */
+export const PAYWAY_RETURN_STRIP_SCRIPT =
+  "(function(){try{var q=new URLSearchParams(location.search);if(q.has('result')){q.delete('result');var s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);}}catch(e){}})();";
+
 /** Número de pedido de la tienda */
 export const isOrderNumber = (s: string) => /^ALB-\d{6}$/.test(s);

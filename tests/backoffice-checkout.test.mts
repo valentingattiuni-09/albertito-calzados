@@ -25,6 +25,7 @@ import {
   purchaseKey,
   purchaseStatus,
   RESUME_CAPTURE_SCRIPT,
+  PAYWAY_RETURN_STRIP_SCRIPT,
   toBranches,
   toOrderBody,
   toQuoteState,
@@ -198,6 +199,29 @@ describe("confirmación, analítica y link del mail", () => {
     replaced = null;
     new Function("location", "sessionStorage", "history", RESUME_CAPTURE_SCRIPT)({ ...location, hash: "#arriba" }, sessionStorage, history);
     assert.equal(replaced, null);
+  });
+});
+
+describe("vuelta de Payway (?result= sin firma)", () => {
+  const run = (search: string, hash = "") => {
+    let replaced: string | null = null;
+    const location = { pathname: "/checkout/confirmacion/ALB-001300", search, hash };
+    const history = { replaceState: (_s: unknown, _t: string, url: string) => (replaced = url) };
+    new Function("location", "history", PAYWAY_RETURN_STRIP_SCRIPT)(location, history);
+    return replaced;
+  };
+  it("saca result de la barra antes de la analítica y conserva lo demás", () => {
+    assert.equal(run("?result=eyJpZCI6MTYyMjIzNDZ9"), "/checkout/confirmacion/ALB-001300");
+    assert.equal(run("?utm_source=x&result=abc%3D%3D", "#r=1"), "/checkout/confirmacion/ALB-001300?utm_source=x#r=1");
+  });
+  it("sin result no toca nada", () => {
+    assert.equal(run(""), null);
+    assert.equal(run("?utm_source=x"), null);
+  });
+  it("corre antes que el script del #r= (el orden del <head>)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const layout = await readFile(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+    assert.ok(layout.indexOf("PAYWAY_RETURN_STRIP_SCRIPT }}") < layout.indexOf("RESUME_CAPTURE_SCRIPT }}"));
   });
 });
 

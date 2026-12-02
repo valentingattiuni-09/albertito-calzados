@@ -72,8 +72,9 @@ export function BoPaymentStep({ total, submit, onDone, onFailure, whatsappNumber
     setError(null);
     if (!provider) return setError("Elegí cómo querés pagar.");
     let token: { token: string; bin: string } | null = null;
+    // Payway necesita la marca siempre: con el formulario en la página para tokenizar, y con el link de Payway porque el link se pide para esa tarjeta
+    if (provider === "PAYWAY" && !brand) return setError("Elegí la tarjeta.");
     if (cardInBrowser) {
-      if (!brand) return setError("Elegí la tarjeta.");
       const cardError = validateCard(card);
       if (cardError) return setError(cardError);
     }
