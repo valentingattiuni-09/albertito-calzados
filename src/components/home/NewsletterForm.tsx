@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useId, startTransition } from "react";
 import { subscribeNewsletter, type NewsletterState } from "@/app/actions/newsletter";
 import { analytics } from "@/lib/analytics";
+import { NEWSLETTER_THANKS } from "@/lib/newsletter";
 
 const PREFERENCES = [
   ["hombre", "Hombre"],
@@ -35,7 +36,7 @@ export function NewsletterForm({
   if (state?.ok) {
     return (
       <p role="status" className="text-lg font-bold">
-        {state.message} Te vamos a avisar antes que a nadie.
+        {state.message === NEWSLETTER_THANKS ? `${NEWSLETTER_THANKS}.` : `${state.message} Te vamos a avisar antes que a nadie.`}
       </p>
     );
   }

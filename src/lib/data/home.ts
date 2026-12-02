@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { demoDb, withinDates } from "@/lib/demo/db";
+import { demoVideos } from "@/lib/demo/catalog";
 import { safeMediaUrl } from "@/lib/media";
 import { hasSupabase, publicClient } from "@/lib/supabase/clients";
 import { isBackoffice } from "@/lib/backoffice/source";
@@ -75,11 +76,24 @@ export async function getHomeVideos(): Promise<HomeVideo[]> {
   cacheTag(TAGS.home, TAGS.products);
   cacheLife("minutes");
 
-  // Back office: videos del home en la fase C
-  if (isBackoffice()) return [];
   const catalog = await getCatalog();
   const pick = (p: ProductCard | undefined) =>
     p ? { name: p.name, slug: p.slug, price: p.price, basePrice: p.basePrice, onSale: p.onSale } : null;
+
+  // Back office: todavía no hay ABM de videos. Hasta entonces, los reels de ejemplo del estudio (portadas de public/demo), vinculados
+  // por slug con los productos del back office; un video cuyo producto no existe se muestra sin producto.
+  if (isBackoffice()) {
+    const bySlug = new Map(catalog.map((p) => [p.slug, p]));
+    return demoVideos.map((v) => ({
+      id: v.id,
+      source: v.source,
+      mediaUrl: null,
+      instagramUrl: null,
+      thumbnail: v.thumbnail,
+      caption: v.caption,
+      product: pick(bySlug.get(v.productSlug)),
+    }));
+  }
 
   if (!hasSupabase) {
     return demoDb()
