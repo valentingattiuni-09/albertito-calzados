@@ -10,17 +10,18 @@ import { getPaymentPromos, getSettings } from "@/lib/data/layout";
 import { hasSupabase } from "@/lib/supabase/clients";
 import { isBackoffice } from "@/lib/backoffice/source";
 import { CHECKOUT_CLOSED_MESSAGE, checkoutEnabled } from "@/lib/backoffice/guard";
-import { getNavigation } from "@/lib/data/layout";
+import { getNavigationOrUnknown } from "@/lib/data/layout";
+import { showStoreUnavailable } from "@/lib/store-text";
 import { StoreUnavailable } from "@/components/layout/StoreUnavailable";
 
 export default async function TiendaLayout({ children }: LayoutProps<"/">) {
   const backoffice = isBackoffice();
   // Si el back office no responde y no hay copia, el error NO se atrapa acá: así Next conserva la última versión buena de la página
   // (una revalidación que falla no la reemplaza) y, si no hay ninguna, app/error.tsx muestra la página amable («Estamos actualizando la tienda»).
-  const [{ newsletterPopup, whatsapp }, promos, nav] = await Promise.all([getSettings(), getPaymentPromos(), backoffice ? getNavigation() : undefined]);
-  // Con el back office, una tienda sin secciones nunca es válida: es un build que corrió sin la API y todavía no pudo leerla.
-  // Se muestra la página amable; la revalidación la reemplaza apenas la API responde.
-  if (backoffice && nav?.length === 0) {
+  const [{ newsletterPopup, whatsapp }, promos, nav] = await Promise.all([getSettings(), getPaymentPromos(), backoffice ? getNavigationOrUnknown() : undefined]);
+  // `null` = el build corrió sin la API y todavía no pudo leerla: página amable, que la revalidación reemplaza apenas la API responde.
+  // Una lista vacía NO entra acá: es la API diciendo que todavía no hay secciones, y la tienda se muestra normal (con «Pronto vas a encontrar…»).
+  if (showStoreUnavailable(backoffice, nav)) {
     return (
       <>
         <StoreUnavailable />

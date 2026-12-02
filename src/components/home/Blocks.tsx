@@ -5,6 +5,7 @@ import { isBackoffice } from "@/lib/backoffice/source";
 import { PaymentLogo } from "@/components/ui/PaymentLogo";
 import type { NavSection, PaymentPromo } from "@/lib/data/types";
 import { formatPrice } from "@/lib/format";
+import { instagramHandle, placeLine } from "@/lib/store-text";
 
 export function SectionTitle({
   id,
@@ -81,6 +82,8 @@ export function BenefitsRow({ promos }: { promos: PaymentPromo[] }) {
 
 /** 5 tarjetas grandes para entrar a cada sección. */
 export function SectionCards({ sections }: { sections: NavSection[] }) {
+  // Sin secciones cargadas en el back office: nada (antes quedaba el título «Elegí tu sección» solo)
+  if (sections.length === 0) return null;
   return (
     <section aria-labelledby="secciones-home" className="mx-auto max-w-tienda px-4 lg:px-6">
       <SectionTitle id="secciones-home">Elegí tu sección</SectionTitle>
@@ -153,12 +156,15 @@ export function PaymentPromosBlock({ promos }: { promos: PaymentPromo[] }) {
 
 /** "Desde 1977, parte de tu historia". */
 export function StoryBlock({ instagram, address, city }: { instagram: string; address: string; city: string }) {
+  // Con la Configuración vacía, sin huecos («en , », «Pasá por .», «Seguinos en @»): cada frase aparece solo con su dato
+  const place = placeLine(address, city);
+  const handle = instagramHandle(instagram);
   return (
     <section aria-labelledby="historia" className="mx-auto max-w-tienda px-4 lg:px-6">
       <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
         <Image
           src="/demo/local.svg"
-          alt={`Local de Albertito Calzados en ${address}, ${city}`}
+          alt={place ? `Local de Albertito Calzados en ${place}` : "Local de Albertito Calzados"}
           width={800}
           height={600}
           className="h-auto w-full rounded-lg"
@@ -171,16 +177,18 @@ export function StoryBlock({ instagram, address, city }: { instagram: string; ad
           <div className="mt-4 space-y-3 leading-relaxed">
             <p>Generaciones de familias de Villa Mercedes eligieron acá su primer par de zapatitos.</p>
             <p>El calzado del cole, el del trabajo y el de salir. Seguimos igual: variedad, buenos precios y atención de barrio.</p>
-            <p className="font-semibold">Pasá por {address}. Probalos, caminá y decidí.</p>
+            <p className="font-semibold">{address.trim() ? <>Pasá por {address.trim()}. </> : <>Pasá por el local. </>}Probalos, caminá y decidí.</p>
           </div>
+          {handle && (
           <a
-            href={`https://instagram.com/${instagram}`}
+            href={`https://instagram.com/${handle}`}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-6 inline-flex h-12 items-center gap-2 rounded-md border-2 border-azul px-5 text-sm font-bold uppercase hover:bg-azul hover:text-blanco"
           >
-            <InstagramIcon size={20} /> Seguinos en @{instagram}
+            <InstagramIcon size={20} /> Seguinos en @{handle}
           </a>
+          )}
         </div>
       </div>
     </section>

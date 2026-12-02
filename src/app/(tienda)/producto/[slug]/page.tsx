@@ -9,6 +9,7 @@ import { ProductView } from "@/components/product/ProductView";
 import { getCatalog, getProductBySlug } from "@/lib/data/catalog";
 import { siteUrl as getSiteUrl } from "@/lib/site";
 import { getNavigation, getPaymentPromos, getSettings } from "@/lib/data/layout";
+import { placeLine } from "@/lib/store-text";
 import type { NavSection, NavSubsection, ProductDetail } from "@/lib/data/types";
 
 export async function generateStaticParams() {
@@ -98,7 +99,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           whatsappNumber={settings.whatsapp.number}
           taxFactor={settings.tax.factor}
           kids={section?.slug === "ninos"}
-          storeAddress={`${settings.store.address}, ${settings.store.city}`}
+          storeAddress={placeLine(settings.store.address, settings.store.city)}
           checkoutClosed={checkoutEnabled(isBackoffice()) ? undefined : CHECKOUT_CLOSED_MESSAGE}
           cashAvailable={!isBackoffice()}
         />
@@ -132,7 +133,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
             Cambios y devoluciones <span aria-hidden className="text-xl group-open:rotate-45 transition-transform">+</span>
           </summary>
           <div className="space-y-2 pb-4 text-sm leading-relaxed">
-            <p>Cambiá gratis en el local de {settings.store.address}, {settings.store.city}, dentro de los 30 días.</p>
+            <p>Cambiá gratis en el local{placeLine(settings.store.address, settings.store.city) ? ` de ${placeLine(settings.store.address, settings.store.city)}` : ""}, dentro de los 30 días.</p>
             <p>El par tiene que estar sin uso, con su caja y etiqueta.</p>
             <p>Si compraste online, tenés 10 días para arrepentirte desde que lo recibís.</p>
           </div>

@@ -50,13 +50,21 @@ function buildNav(rows: CategoryRow[]): NavSection[] {
     }));
 }
 
-/** Secciones y subsecciones activas, en orden (header, mega menú, menú mobile, footer). */
+/** Secciones y subsecciones activas, en orden (header, mega menú, menú mobile, footer). Sin secciones todavía: lista vacía. */
 export async function getNavigation(): Promise<NavSection[]> {
+  return (await getNavigationOrUnknown()) ?? [];
+}
+
+/**
+ * Igual que getNavigation, pero distingue «no hay secciones» (`[]`, respuesta real de la API) de «no se sabe» (`null`: el build
+ * corrió sin la API y todavía no se pudo leer). Solo el layout la usa, para decidir si muestra la página «Estamos actualizando la tienda».
+ */
+export async function getNavigationOrUnknown(): Promise<NavSection[] | null> {
   "use cache";
   cacheTag(TAGS.categories);
   cacheLife("hours");
 
-  if (isBackoffice()) return orEmptyDuringBuild(boNavigation, [], "menú");
+  if (isBackoffice()) return orEmptyDuringBuild<NavSection[] | null>(boNavigation, null, "menú");
   if (!hasSupabase) {
     return buildNav(
       demoDb().categories.filter((c) => c.active).map((c) => ({

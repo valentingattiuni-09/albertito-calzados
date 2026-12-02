@@ -4,6 +4,7 @@ import { Carousel } from "@/components/home/Carousel";
 import { Hero } from "@/components/home/Hero";
 import { NewsletterForm } from "@/components/home/NewsletterForm";
 import { VideoCarousel } from "@/components/home/VideoCarousel";
+import { CatalogSoon } from "@/components/catalog/CatalogSoon";
 import { ProductCard } from "@/components/product/ProductCard";
 import { getCatalog } from "@/lib/data/catalog";
 import { getHomeBanners, getHomeVideos } from "@/lib/data/home";
@@ -51,7 +52,8 @@ export default async function HomePage() {
       <BenefitsRow promos={promos} />
 
       <div className="space-y-14 py-10 sm:space-y-20 sm:py-14">
-        {/* 3. Productos arriba de todo */}
+        {/* 3. Productos arriba de todo. Sin productos publicados todavía: el aviso en su lugar */}
+        {catalog.length === 0 && <CatalogSoon whatsappNumber={settings.whatsapp.number} />}
         {nuevos.length > 0 && (
           <section aria-labelledby="nuevos" className="mx-auto max-w-tienda px-4 lg:px-6">
             <SectionTitle id="nuevos">
@@ -113,19 +115,21 @@ export default async function HomePage() {
         {/* 9. Historia */}
         <StoryBlock instagram={settings.store.instagram} address={settings.store.address} city={settings.store.city} />
 
-        {/* 10. Newsletter */}
+        {/* 10. Newsletter (sin título cargado en la Configuración, no se muestra) */}
+        {settings.newsletterPopup.title.trim() && (
         <section aria-labelledby="newsletter-home" className="mx-auto max-w-tienda px-4 lg:px-6">
           <div className="grid gap-6 rounded-xl border border-azul/15 p-5 sm:p-8 md:grid-cols-2 md:gap-12">
             <div>
               <h2 id="newsletter-home" className="font-campana text-3xl uppercase leading-tight text-rojo sm:text-4xl">
                 {settings.newsletterPopup.title}
               </h2>
-              <p className="mt-3 text-lg">{settings.newsletterPopup.text}.</p>
+              {settings.newsletterPopup.text.trim() && <p className="mt-3 text-lg">{settings.newsletterPopup.text}.</p>}
               <p className="mt-2 text-sm text-gris-tinta">Ofertas, lanzamientos y un regalo en tu cumple. Nada más.</p>
             </div>
             <NewsletterForm source="home" />
           </div>
         </section>
+        )}
       </div>
     </>
   );
