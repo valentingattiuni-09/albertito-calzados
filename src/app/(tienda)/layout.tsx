@@ -17,7 +17,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/">) {
   const backoffice = isBackoffice();
   // Si el back office no responde y no hay copia, el error NO se atrapa acá: así Next conserva la última versión buena de la página
   // (una revalidación que falla no la reemplaza) y, si no hay ninguna, app/error.tsx muestra la página amable («Estamos actualizando la tienda»).
-  const [{ newsletterPopup }, promos, nav] = await Promise.all([getSettings(), getPaymentPromos(), backoffice ? getNavigation() : undefined]);
+  const [{ newsletterPopup, whatsapp }, promos, nav] = await Promise.all([getSettings(), getPaymentPromos(), backoffice ? getNavigation() : undefined]);
   // Con el back office, una tienda sin secciones nunca es válida: es un build que corrió sin la API y todavía no pudo leerla.
   // Se muestra la página amable; la revalidación la reemplaza apenas la API responde.
   if (backoffice && nav?.length === 0) {
@@ -51,7 +51,7 @@ export default async function TiendaLayout({ children }: LayoutProps<"/">) {
       <WhatsAppFab />
       <AnalyticsScripts />
       <Suspense fallback={null}>
-        <CartDrawer promos={promos} checkoutClosed={checkoutEnabled(backoffice) ? undefined : CHECKOUT_CLOSED_MESSAGE} />
+        <CartDrawer promos={promos} checkoutClosed={checkoutEnabled(backoffice) ? undefined : CHECKOUT_CLOSED_MESSAGE} backoffice={backoffice} whatsappNumber={whatsapp.number} />
         {newsletterPopup.enabled && (
           <NewsletterPopup title={newsletterPopup.title} text={newsletterPopup.text} delaySeconds={newsletterPopup.delaySeconds} />
         )}

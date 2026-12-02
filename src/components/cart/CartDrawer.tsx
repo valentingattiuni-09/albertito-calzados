@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PaymentsSoon } from "@/components/checkout/PaymentsSoon";
 import { PaymentLogo } from "@/components/ui/PaymentLogo";
 import { ShippingQuoter, type QuoteState } from "@/components/shipping/ShippingQuoter";
 import { CloseIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
@@ -10,6 +11,7 @@ import { useShippingPrefs } from "@/lib/cart/shipping-store";
 import { useCartItems, writeCart, type CartItem } from "@/lib/cart/store";
 import type { PaymentPromo } from "@/lib/data/types";
 import { formatPrice } from "@/lib/format";
+import { usePaymentsAvailable } from "@/lib/payments/availability";
 import { bestInstallment } from "@/lib/pricing";
 
 type ValidatedLine = { variantId: string; price: number; qty: number; stock: number; issue: "sin_stock" | "stock_ajustado" | "no_disponible" | null };
@@ -45,14 +47,20 @@ export async function syncCart(items: CartItem[]): Promise<{ notices: string[]; 
  * Carrito lateral: se abre al agregar un par (o tocando el ícono), sin salir de la página.
  * Valida stock al abrirse, cotiza el envío y muestra total y cuotas sin interés.
  */
-/** `checkoutClosed`: fase A con el back office, las compras online todavía no están habilitadas (aviso en lugar del botón). */
-export function CartDrawer({ promos, checkoutClosed }: { promos: PaymentPromo[]; checkoutClosed?: string }) {
+/**
+ * `checkoutClosed`: compras apagadas por configuración (aviso en lugar del botón).
+ * Con el back office, además, si no hay ningún medio de pago activo (`providers: []`) muestra «Muy pronto…» con WhatsApp en lugar de «Iniciar compra».
+ * Se consulta en vivo cada vez que se abre: cuando se activa un medio, el botón vuelve solo.
+ */
+export function CartDrawer({ promos, checkoutClosed, backoffice = false, whatsappNumber }: { promos: PaymentPromo[]; checkoutClosed?: string; backoffice?: boolean; whatsappNumber?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const items = useCartItems();
   const prefs = useShippingPrefs();
   const [notices, setNotices] = useState<string[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
   const [quote, setQuote] = useState<QuoteState>(null);
+  const { available, refresh } = usePaymentsAvailable(backoffice);
+  const soon = backoffice && available === false;
 
   const open = useCallback(() => {
     if (!ref.current?.open) ref.current?.showModal();
@@ -63,11 +71,12 @@ export function CartDrawer({ promos, checkoutClosed }: { promos: PaymentPromo[];
     } catch {
       current = [];
     }
+    refresh();
     void syncCart(current).then((r) => {
       setNotices(r.notices);
       setStock(r.stock);
     });
-  }, []);
+  }, [refresh]);
 
   useEffect(() => {
     window.addEventListener("albertito:open-cart", open);
@@ -216,7 +225,9 @@ export function CartDrawer({ promos, checkoutClosed }: { promos: PaymentPromo[];
                   </p>
                 )}
               </dl>
-              {checkoutClosed ? (
+              {soon ? (
+                <PaymentsSoon whatsappNumber={whatsappNumber} className="mt-4" />
+              ) : checkoutClosed ? (
                 <>
                   <button
                     type="button"

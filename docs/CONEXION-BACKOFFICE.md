@@ -55,6 +55,14 @@ Variables nuevas (navegador, públicas): `NEXT_PUBLIC_PAYWAY_SDK_URL` y `NEXT_PU
 
 Pendiente de contenido: las páginas «Cómo comprar» y las preguntas frecuentes todavía mencionan el pago en efectivo.
 
+### Sin medios de pago activos
+
+Si `GET /store/payment-options` responde `providers: []` (todavía no se cargó Mercado Pago ni Payway), el carrito y el checkout muestran
+«Muy pronto vas a poder comprar online. Mientras tanto, escribinos por WhatsApp» con el botón de WhatsApp (el número de Configuración del back office;
+sin número, solo el texto). No se piden datos, no se crea el pedido ni se reserva stock: además, `/api/checkout` responde 503 `PAYMENTS_UNAVAILABLE`
+antes de llamar a `POST /store/orders`. Se consulta en vivo (`/api/checkout/options`, sin cache): apenas el back office activa un medio, se compra sin
+otro despliegue.
+
 ### Contenido desde el back office (fase C)
 
 | Qué | Cómo |

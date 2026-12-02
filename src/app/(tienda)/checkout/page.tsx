@@ -11,7 +11,7 @@ export default async function CheckoutPage() {
     <div className="mx-auto max-w-tienda px-4 py-6 lg:px-6">
       <h1 className="text-2xl font-bold uppercase sm:text-3xl">Finalizar compra</h1>
       <div className="mt-6">
-        <CheckoutForm promos={promos} storeAddress={`${settings.store.address}, ${settings.store.city}`} backoffice={isBackoffice()} />
+        <CheckoutForm promos={promos} storeAddress={`${settings.store.address}, ${settings.store.city}`} backoffice={isBackoffice()} whatsappNumber={settings.whatsapp.number} />
       </div>
     </div>
   );

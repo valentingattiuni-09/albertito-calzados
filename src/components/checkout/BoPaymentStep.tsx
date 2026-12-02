@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { brandToApi, installmentsFor, type BoPaymentOptions } from "@/lib/backoffice/checkout-map";
+import { PaymentsSoon } from "@/components/checkout/PaymentsSoon";
 import { formatPrice } from "@/lib/format";
 import { detectBrand, tokenizeForBackoffice, validateCard, type CardInput } from "@/lib/payments/client";
 
@@ -34,7 +35,7 @@ const labelCls = "mb-1 block text-sm font-semibold";
  * Paso de pago con el back office: tarjeta (Payway: el navegador tokeniza y la API cobra) o Mercado Pago (redirección). Las cuotas salen de la API
  * (solo sin interés; «1 pago» siempre) y la API las vuelve a validar. El número de la tarjeta nunca sale del navegador.
  */
-export function BoPaymentStep({ total, submit, onDone, onFailure }: { total: number; submit: (p: PaymentRequest) => Promise<PayResponse>; onDone: (r: PayResponse) => void; onFailure: (r: PayResponse) => void }) {
+export function BoPaymentStep({ total, submit, onDone, onFailure, whatsappNumber }: { total: number; submit: (p: PaymentRequest) => Promise<PayResponse>; onDone: (r: PayResponse) => void; onFailure: (r: PayResponse) => void; whatsappNumber?: string }) {
   const id = useId();
   const [opts, setOpts] = useState<BoPaymentOptions | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -124,7 +125,7 @@ export function BoPaymentStep({ total, submit, onDone, onFailure }: { total: num
       </div>
     );
   if (!opts) return <p className="mt-5 text-sm text-gris-tinta">Cargando los medios de pago…</p>;
-  if (opts.providers.length === 0) return <p className="mt-5 text-sm font-semibold">El pago online no está disponible ahora. Escribinos por WhatsApp y te ayudamos.</p>;
+  if (opts.providers.length === 0) return <PaymentsSoon whatsappNumber={whatsappNumber} className="mt-5" />;
 
   return (
     <form

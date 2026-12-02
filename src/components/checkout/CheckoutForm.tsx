@@ -15,6 +15,8 @@ import { formatPrice } from "@/lib/format";
 import { CASH_DAYS } from "@/lib/payments/cash-info";
 import { detectBrand, tokenizeCard, validateCard, type CardInput } from "@/lib/payments/client";
 import { BoPaymentStep, type PaymentRequest, type PayResponse } from "@/components/checkout/BoPaymentStep";
+import { PaymentsSoon } from "@/components/checkout/PaymentsSoon";
+import { usePaymentsAvailable } from "@/lib/payments/availability";
 import { branchProviderOf } from "@/lib/backoffice/checkout-map";
 
 const PROVINCES = [
@@ -98,7 +100,7 @@ function orderKey(reset = false): string {
  * (a la derecha en desktop, abajo en mobile). Todo se vuelve a validar en el servidor.
  * `backoffice`: el pedido y el pago los hace la API de la tienda (sin efectivo, cupón ni cuenta; sucursales con provincia para Correo Argentino).
  */
-export function CheckoutForm({ promos, storeAddress, backoffice = false }: { promos: PaymentPromo[]; storeAddress: string; backoffice?: boolean }) {
+export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsappNumber }: { promos: PaymentPromo[]; storeAddress: string; backoffice?: boolean; whatsappNumber?: string }) {
   const id = useId();
   const router = useRouter();
   const items = useCartItems();
@@ -128,6 +130,8 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false }: { pro
   const [branchesState, setBranchesState] = useState<{ key: string; list: { id: string; name: string; address: string }[] | null; msg: string | null } | null>(null);
   const [branchProvince, setBranchProvince] = useState("");
   const [boOrder, setBoOrder] = useState<string | null>(null);
+  // Sin medios de pago activos en el back office: no se piden datos ni se crea el pedido (aviso + WhatsApp). Vuelve solo cuando se activa uno.
+  const { available: paymentsOn } = usePaymentsAvailable(backoffice);
 
   // Validar stock y precio al entrar
   useEffect(() => {
@@ -355,6 +359,17 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false }: { pro
     );
   }
 
+  if (backoffice && paymentsOn === false) {
+    return (
+      <div className="mx-auto max-w-md py-10 text-center">
+        <PaymentsSoon whatsappNumber={whatsappNumber} />
+        <Link href="/" className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+          Seguir mirando la tienda
+        </Link>
+      </div>
+    );
+  }
+
   const err = (k: string) => (errors[k] ? { "aria-invalid": true, "aria-describedby": `${id}-${k}-error` } : {});
 
   return (
@@ -532,7 +547,7 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false }: { pro
         {/* PASO 3 */}
         <section id={`${id}-step-3`} aria-label="Paso 3: pago" className="scroll-mt-40 rounded-xl border border-azul/15 p-4 sm:p-6">
           <StepHeader n={3} title="Pago" done={false} open={step === 3} onEdit={() => go(3)} />
-          {step === 3 && backoffice && <BoPaymentStep total={total} submit={boSubmit} onDone={boDone} onFailure={(r) => void boFailure(r)} />}
+          {step === 3 && backoffice && <BoPaymentStep total={total} submit={boSubmit} onDone={boDone} onFailure={(r) => void boFailure(r)} whatsappNumber={whatsappNumber} />}
           {step === 3 && !backoffice && (
             <form
               className="mt-5 space-y-5"

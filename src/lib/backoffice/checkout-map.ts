@@ -52,6 +52,15 @@ export type BoPaymentOptions = {
   brands: { credit: string[]; debit: string[] };
   maxAttempts: number;
 };
+/** Sin ningún medio de pago activo en el back office (`providers: []`), la tienda no deja comprar online: avisa y ofrece WhatsApp. */
+export const PAYMENTS_SOON_MESSAGE = "Muy pronto vas a poder comprar online. Mientras tanto, escribinos por WhatsApp";
+
+/** true = hay al menos un medio de pago activo. Respuesta rara o vacía = no (nunca se crea un pedido que no se pueda pagar). */
+export function paymentsAvailable(o: unknown): boolean {
+  const providers = (o as { providers?: unknown } | null)?.providers;
+  return Array.isArray(providers) && providers.length > 0;
+}
+
 export type BoPayResult = {
   attemptId: string;
   provider: "MERCADOPAGO" | "PAYWAY";

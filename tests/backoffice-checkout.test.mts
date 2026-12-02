@@ -18,6 +18,8 @@ import {
   orderCookieValue,
   parseOrderCookie,
   parseResumeHash,
+  PAYMENTS_SOON_MESSAGE,
+  paymentsAvailable,
   payOutcome,
   POLL_DELAYS_S,
   purchaseKey,
@@ -224,5 +226,20 @@ describe("cliente HTTP: escrituras del checkout", () => {
     }) as unknown as typeof fetch;
     const http = createBackofficeHttp({ baseUrl: "http://api.test", apiKey: "k", timeoutMs: 1000, retries: 0, fetch: fetchFn, log: () => {} });
     await assert.rejects(http.send("GET", "/store/shipping/branches?provider=micorreo&postalCode=5730"), (e: Error) => e instanceof BackofficeUnavailableError && !e.message.includes("postalCode"));
+  });
+});
+
+describe("sin medios de pago activos", () => {
+  it("providers vacío, ausente o raro = no se puede comprar online", () => {
+    assert.equal(paymentsAvailable({ providers: [] }), false);
+    assert.equal(paymentsAvailable({}), false);
+    assert.equal(paymentsAvailable(null), false);
+    assert.equal(paymentsAvailable({ providers: "MERCADOPAGO" }), false);
+  });
+  it("con un medio activo (por ejemplo, Mercado Pago cargado) se compra sin otro despliegue", () => {
+    assert.equal(paymentsAvailable({ providers: [{ id: "MERCADOPAGO", mode: "REDIRECT", publicKey: null }] }), true);
+  });
+  it("el aviso invita a escribir por WhatsApp", () => {
+    assert.equal(PAYMENTS_SOON_MESSAGE, "Muy pronto vas a poder comprar online. Mientras tanto, escribinos por WhatsApp");
   });
 });

@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { boCreateOrder, boPay, type BoPayPayload } from "./checkout";
-import { errorAction, isOrderNumber, payOutcome, toOrderBody, type BoError, type CheckoutInput } from "./checkout-map";
+import { boCreateOrder, boPay, boPaymentOptions, type BoPayPayload } from "./checkout";
+import { errorAction, isOrderNumber, PAYMENTS_SOON_MESSAGE, paymentsAvailable, payOutcome, toOrderBody, type BoError, type CheckoutInput } from "./checkout-map";
 import { BackofficeUnavailableError } from "./http";
 import { readOrderToken, saveOrderToken } from "./order-cookie";
 
@@ -66,6 +66,13 @@ export async function payWithCookie(number: string, payment: PaymentBody | undef
 /** Crea el pedido (o lo repite con la misma clave) y lo paga. */
 export async function createAndPay(body: { input?: CheckoutInput; orderKey?: string; payment?: PaymentBody } | null) {
   if (!body?.input || !body.orderKey || !UUID.test(body.orderKey)) return json({ ok: false, message: "Pedido inválido." }, 400);
+  // Sin ningún medio de pago activo no se crea el pedido (ni se reserva stock): la API lo crearía igual. Si no se puede saber, tampoco.
+  const opts = await boPaymentOptions(1).catch((e: unknown) => {
+    if (e instanceof BackofficeUnavailableError) return null;
+    throw e;
+  });
+  if (!opts || opts.status !== 200) return unavailable();
+  if (!paymentsAvailable(opts.body)) return json({ ok: false, code: "PAYMENTS_UNAVAILABLE", message: `${PAYMENTS_SOON_MESSAGE}.` }, 503);
   const res = await boCreateOrder(toOrderBody(body.input), body.orderKey.toLowerCase());
   if ((res.status !== 200 && res.status !== 201) || !res.body.accessToken) return fail(res.status, res.body);
   await saveOrderToken(res.body.number, res.body.accessToken);
