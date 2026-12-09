@@ -8,6 +8,9 @@ import type { HomeBanner } from "@/lib/data/home";
 
 const INTERVAL = 6000;
 
+/** Un link https a otro sitio se abre en otra pestaña (sin darle acceso a esta ni mandarle de dónde viene); los internos, en la misma. */
+const isExternal = (link: string) => /^https:\/\//i.test(link);
+
 /**
  * Hero en carrusel: imagen (desktop/mobile) o video por banner, autoplay con botón de pausa,
  * se frena al pasar el mouse o enfocar, y no se mueve solo si el sistema pide "reducir movimiento".
@@ -102,7 +105,12 @@ export function Hero({ banners }: { banners: HomeBanner[] }) {
               aria-hidden={i !== index}
               className="w-full shrink-0 snap-center"
             >
-              {b.link ? (
+              {b.link && isExternal(b.link) ? (
+                <a href={b.link} target="_blank" rel="noopener noreferrer" tabIndex={i === index ? 0 : -1} className="block">
+                  {media}
+                  <span className="sr-only"> (se abre en otra pestaña)</span>
+                </a>
+              ) : b.link ? (
                 <Link href={b.link} tabIndex={i === index ? 0 : -1} className="block">
                   {media}
                 </Link>

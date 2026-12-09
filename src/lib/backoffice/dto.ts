@@ -75,5 +75,7 @@ export type BoSettings = {
 
 /** Fase C: contenido de la tienda */
 export type BoHomeBanner = { id: string; title: string; alt: string; link: string | null; imageDesktop: string; imageMobile: string };
+/** «Mirá cómo quedan»: la API manda solo los activos, en orden; productSlug solo si el producto se ve en la tienda */
+export type BoHomeVideo = { id: string; type: "video" | "photo"; videoUrl: string | null; coverUrl: string; alt: string; instagramUrl: string | null; productSlug: string | null };
 export type BoTopbarMessage = { id: string; text: string; link: string | null };
 export type BoPaymentPromo = { id: string; provider: string; label: string; installments: number; interestFree: boolean; minAmount: number; logoUrl: string | null; showInTopbar: boolean };

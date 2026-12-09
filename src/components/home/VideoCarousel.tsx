@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlayIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, InstagramIcon, PlayIcon } from "@/components/ui/icons";
 import type { HomeVideo } from "@/lib/data/home";
 import { formatPrice } from "@/lib/format";
 
@@ -15,20 +15,30 @@ function instagramEmbed(url: string): string | null {
   return `https://www.instagram.com/${kind}/${m[2]}/embed`;
 }
 
+/** Se reproduce en el sitio (embed de Instagram o video subido): solo estos llevan el ▶. Una foto (o la demo, sin video) no. */
+function embedOf(video: HomeVideo): string | null {
+  return video.source === "instagram" && video.instagramUrl ? instagramEmbed(video.instagramUrl) : null;
+}
+const isVideo = (video: HomeVideo) => Boolean(video.mediaUrl || embedOf(video));
+
+/** Link «Ver en Instagram» del reel abierto: solo https a instagram.com (y no sobre el embed, que ya tiene el suyo). */
+function instagramLink(video: HomeVideo): string | null {
+  if (!video.instagramUrl || embedOf(video)) return null;
+  return /^https:\/\/(www\.)?instagram\.com\/[^\s"'<>]+$/.test(video.instagramUrl) ? video.instagramUrl : null;
+}
+
 function Player({ video }: { video: HomeVideo }) {
-  if (video.source === "instagram" && video.instagramUrl) {
-    const src = instagramEmbed(video.instagramUrl);
-    if (src)
-      return (
-        <iframe
-          src={src}
-          title={video.caption ?? "Video de Instagram"}
-          className="h-full w-full bg-blanco"
-          allow="autoplay; encrypted-media"
-          loading="lazy"
-        />
-      );
-  }
+  const embed = embedOf(video);
+  if (embed)
+    return (
+      <iframe
+        src={embed}
+        title={video.caption ?? "Video de Instagram"}
+        className="h-full w-full bg-blanco"
+        allow="autoplay; encrypted-media"
+        loading="lazy"
+      />
+    );
   if (video.mediaUrl)
     return (
       <video
@@ -81,6 +91,7 @@ export function VideoCarousel({ videos }: { videos: HomeVideo[] }) {
 
   if (videos.length === 0) return null;
   const video = current !== null ? videos[current] : null;
+  const igLink = video ? instagramLink(video) : null;
 
   return (
     <>
@@ -91,7 +102,7 @@ export function VideoCarousel({ videos }: { videos: HomeVideo[] }) {
               type="button"
               onClick={() => open(i)}
               className="group relative block aspect-[9/16] w-full overflow-hidden rounded-lg bg-azul text-left"
-              aria-label={`Ver video${v.caption ? `: ${v.caption}` : ""}${v.product ? `, ${v.product.name}` : ""}`}
+              aria-label={`${isVideo(v) ? "Ver video" : "Ver foto"}${v.caption ? `: ${v.caption}` : ""}${v.product ? `, ${v.product.name}` : ""}`}
             >
               {v.thumbnail && (
                 <Image
@@ -102,9 +113,11 @@ export function VideoCarousel({ videos }: { videos: HomeVideo[] }) {
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               )}
-              <span className="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-blanco/90 text-rojo shadow-lg">
-                <PlayIcon size={26} />
-              </span>
+              {isVideo(v) && (
+                <span className="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-blanco/90 text-rojo shadow-lg">
+                  <PlayIcon size={26} />
+                </span>
+              )}
               {v.product && (
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-10 text-sm font-semibold leading-tight text-blanco">
                   {v.product.name}
@@ -126,6 +139,18 @@ export function VideoCarousel({ videos }: { videos: HomeVideo[] }) {
             <div className="relative flex h-full w-full flex-col overflow-hidden bg-black sm:aspect-[9/16] sm:w-auto sm:rounded-xl">
               <div className="relative flex-1">
                 <Player video={video} />
+                {igLink && (
+                  <a
+                    href={igLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="absolute left-3 top-3 inline-flex h-11 items-center gap-2 rounded-full bg-blanco/90 px-4 text-sm font-semibold text-azul shadow"
+                  >
+                    <InstagramIcon size={18} />
+                    Ver en Instagram
+                    <span className="sr-only"> (se abre en otra pestaña)</span>
+                  </a>
+                )}
               </div>
               {video.product && (
                 <div className="flex items-center gap-3 bg-blanco p-3 text-azul [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]">

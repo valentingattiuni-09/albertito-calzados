@@ -3,9 +3,9 @@
  * Puro (sin imports de ejecución) para poder testearlo con node --test: las dos utilidades de la tienda que usa se inyectan.
  */
 import type { NavSection, PaymentPromo, ProductCard, ProductDetail, StoreSettings, TopbarMessage } from "@/lib/data/types";
-import type { HomeBanner } from "@/lib/data/home";
+import type { HomeBanner, HomeVideo } from "@/lib/data/home";
 import type { LiveVariant } from "@/lib/orders/live";
-import type { BoCard, BoDetail, BoHomeBanner, BoLiveVariant, BoNavSection, BoPaymentPromo, BoSettings, BoTopbarMessage } from "./dto";
+import type { BoCard, BoDetail, BoHomeBanner, BoHomeVideo, BoLiveVariant, BoNavSection, BoPaymentPromo, BoSettings, BoTopbarMessage } from "./dto";
 
 export type MapDeps = {
   /** normalize() de src/lib/search/normalize.ts */
@@ -121,6 +121,34 @@ export function toHomeBanners(list: BoHomeBanner[], deps: Pick<MapDeps, "media">
   return list
     .map((b) => ({ id: b.id, imageDesktop: allowed(b.imageDesktop), imageMobile: allowed(b.imageMobile), videoUrl: null, title: b.title, alt: b.alt || b.title, link: safeLink(b.link) }))
     .filter((b) => b.imageDesktop && b.imageMobile);
+}
+
+/** Link de Instagram: solo la forma que guarda el back office (https://www.instagram.com/p|reel|tv/<código>/); cualquier otra cosa se descarta */
+export function safeInstagramUrl(url: string | null | undefined): string | null {
+  return url && /^https:\/\/www\.instagram\.com\/(p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(url) ? url : null;
+}
+
+/**
+ * «Mirá cómo quedan»: portada (y video, si es un video) TAL CUAL por el filtro de hosts, como los banners: si alguno no pasa, el elemento no se
+ * muestra. El producto se cruza por slug con el catálogo de la tienda (la API solo lo manda si se ve; si igual no está, sale sin producto).
+ */
+export function toHomeVideos(list: BoHomeVideo[], products: Map<string, ProductCard>, deps: Pick<MapDeps, "media">): HomeVideo[] {
+  const allowed = (u: string | null) => (u && deps.media(u) === u ? u : null);
+  return list.flatMap((v) => {
+    const thumbnail = allowed(v.coverUrl);
+    const mediaUrl = v.type === "video" ? allowed(v.videoUrl) : null;
+    if (!thumbnail || (v.type === "video" && !mediaUrl)) return [];
+    const p = v.productSlug ? products.get(v.productSlug) : undefined;
+    return [{
+      id: v.id,
+      source: "upload" as const,
+      mediaUrl,
+      instagramUrl: safeInstagramUrl(v.instagramUrl),
+      thumbnail,
+      caption: v.alt,
+      product: p ? { name: p.name, slug: p.slug, price: p.price, basePrice: p.basePrice, onSale: p.onSale } : null,
+    }];
+  });
 }
 
 /** Mensajes de la barra superior */
