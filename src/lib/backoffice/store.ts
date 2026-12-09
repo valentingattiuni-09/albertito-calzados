@@ -4,10 +4,10 @@ import type { LiveVariant } from "@/lib/orders/live";
 import { safeMediaUrl } from "@/lib/media";
 import { normalize } from "@/lib/search/normalize";
 import { backoffice } from "./client";
-import type { BoCatalogPage, BoDetail, BoHomeBanner, BoLookup, BoNavSection, BoPaymentPromo, BoSettings, BoTopbarMessage } from "./dto";
+import type { BoCatalogPage, BoDetail, BoHomeBanner, BoHomeVideo, BoLookup, BoNavSection, BoPaymentPromo, BoSettings, BoTopbarMessage } from "./dto";
 import { BackofficeNotFoundError } from "./http";
-import { categoryNames, toCard, toDetail, toHomeBanners, toLiveVariant, toNavigation, toPaymentPromos, toSettings, toTopbar } from "./map";
-import type { HomeBanner } from "@/lib/data/home";
+import { categoryNames, toCard, toDetail, toHomeBanners, toHomeVideos, toLiveVariant, toNavigation, toPaymentPromos, toSettings, toTopbar } from "./map";
+import type { HomeBanner, HomeVideo } from "@/lib/data/home";
 
 const deps = { normalize, media: safeMediaUrl };
 
@@ -64,5 +64,8 @@ async function decorative<T>(what: string, read: () => Promise<T[]>): Promise<T[
 }
 
 export const boHomeBanners = (): Promise<HomeBanner[]> => decorative("banners", async () => toHomeBanners(await backoffice().get<BoHomeBanner[]>("/store/home-banners"), deps));
+/** «Mirá cómo quedan», con el producto cruzado por slug con el catálogo (si la API falla, el inicio sale sin la sección) */
+export const boHomeVideos = (catalog: ProductCard[]): Promise<HomeVideo[]> =>
+  decorative("videos", async () => toHomeVideos(await backoffice().get<BoHomeVideo[]>("/store/home-videos"), new Map(catalog.map((p) => [p.slug, p])), deps));
 export const boTopbar = (): Promise<TopbarMessage[]> => decorative("barra superior", async () => toTopbar(await backoffice().get<BoTopbarMessage[]>("/store/topbar")));
 export const boPaymentPromos = (): Promise<PaymentPromo[]> => decorative("promos de cuotas", async () => toPaymentPromos(await backoffice().get<BoPaymentPromo[]>("/store/payment-promos")));
