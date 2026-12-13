@@ -772,7 +772,8 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
           <label htmlFor={`${id}-coupon`} className="sr-only">
             Cupón de descuento
           </label>
-          <input id={`${id}-coupon`} value={couponDraft} onChange={(e) => setCouponDraft(e.target.value)} placeholder="Cupón de descuento" disabled={!!pendingOrder} className="h-11 min-w-0 flex-1 rounded-md border border-azul/30 px-3 text-sm uppercase" />
+          {/* w-0: sin esto, en Safari el ancho mínimo del input es el de un campo común (~300 px) y estira la grilla que lo contiene: la página desborda en celular */}
+          <input id={`${id}-coupon`} value={couponDraft} onChange={(e) => setCouponDraft(e.target.value)} placeholder="Cupón de descuento" disabled={!!pendingOrder} className="h-11 w-0 min-w-0 flex-1 rounded-md border border-azul/30 px-3 text-sm uppercase" />
           <button type="submit" disabled={!!pendingOrder} className="h-11 rounded-md border-2 border-azul px-3 text-sm font-bold uppercase disabled:opacity-50">
             Aplicar
           </button>

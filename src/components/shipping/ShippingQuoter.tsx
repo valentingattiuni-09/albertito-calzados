@@ -94,6 +94,7 @@ export function ShippingQuoter({
           <TruckIcon size={20} /> Calculá tu envío
         </label>
         <div className="mt-2 flex gap-2">
+          {/* w-0: sin esto, en Safari el ancho mínimo del input es el de un campo común (~300 px) y estira la grilla que lo contiene: la página desborda en celular */}
           <input
             id={`${id}-cp`}
             value={cp}
@@ -102,7 +103,7 @@ export function ShippingQuoter({
             autoComplete="postal-code"
             placeholder="Tu código postal"
             maxLength={8}
-            className="h-11 min-w-0 flex-1 rounded-md border border-azul/30 px-3 text-base"
+            className="h-11 w-0 min-w-0 flex-1 rounded-md border border-azul/30 px-3 text-base"
             aria-describedby={error ? `${id}-err` : undefined}
           />
           <button type="submit" disabled={loading} className="h-11 shrink-0 rounded-md border-2 border-azul px-4 text-sm font-bold uppercase hover:bg-azul hover:text-blanco disabled:opacity-60">
