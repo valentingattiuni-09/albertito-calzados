@@ -33,6 +33,7 @@ export function FooterNewsletter() {
         <label htmlFor="footer-email" className="sr-only">
           Tu mail
         </label>
+        {/* w-0: sin esto, en Safari el ancho mínimo del input es el de un campo común (~300 px) y estira la grilla que lo contiene: la página desborda en celular */}
         <input
           id="footer-email"
           name="email"
@@ -40,7 +41,7 @@ export function FooterNewsletter() {
           required
           autoComplete="email"
           placeholder="Tu mail"
-          className="h-11 min-w-0 flex-1 rounded-md border-0 bg-blanco px-3 text-sm text-azul placeholder:text-gris-tinta focus-visible:outline-blanco"
+          className="h-11 w-0 min-w-0 flex-1 rounded-md border-0 bg-blanco px-3 text-sm text-azul placeholder:text-gris-tinta focus-visible:outline-blanco"
         />
         <button
           type="submit"

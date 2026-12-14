@@ -60,7 +60,7 @@ export async function SiteFooter() {
   const hours = store.hoursDetail.trim();
 
   return (
-    <footer className="on-dark mt-16 bg-azul text-blanco">
+    <footer className="on-dark mt-16 overflow-x-clip bg-azul text-blanco">
       <div className="mx-auto max-w-tienda px-4 pb-8 pt-12 lg:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1.2fr_1fr_1.1fr_1.1fr_1.5fr]">
           {/* Marca */}
