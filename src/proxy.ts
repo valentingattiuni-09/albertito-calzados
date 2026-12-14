@@ -5,7 +5,8 @@ import { BackofficeNotFoundError } from "@/lib/backoffice/http";
 import { createProductPresence, type ProductPresence } from "@/lib/backoffice/product-presence";
 import { createSectionPresence } from "@/lib/backoffice/section-presence";
 import { isBackoffice } from "@/lib/backoffice/source";
-import { catalogTarget } from "@/lib/catalog-path";
+import { catalogTarget, contentPageExists } from "@/lib/catalog-path";
+import { HELP_PAGES, LEGAL_PAGES } from "@/lib/content/pages";
 
 // Ninguna ruta coincide con esta URL: Next responde 404 (de verdad, al rutear) con app/not-found.tsx
 const NOT_FOUND_PATH = "/producto/_no-encontrado/404";
@@ -14,7 +15,7 @@ const productPresence = createProductPresence({ get: (path) => backofficeCheck()
 const sectionPresence = createSectionPresence({ get: (path) => backofficeCheck().get(path) });
 
 /**
- * - Con el back office: /producto/[slug], /[seccion] y /[seccion]/[subseccion] de algo que no existe (o no está a la venta) responden 404
+ * - Con el back office: /producto/[slug], /[seccion], /[seccion]/[subseccion], /ayuda/[slug] y /legales/[slug] de algo que no existe (o no está a la venta) responden 404
  *   antes de renderizar (con Cache Components la página ya mandó el 200 cuando llega a su notFound()). Si la API no responde, la página
  *   sigue su curso: nunca un 404 por una caída. Las rutas propias y los archivos pasan sin preguntar (ver src/lib/catalog-path.ts).
  * - Sin el back office: refresca la sesión de Supabase (cookies) en /admin y /cuenta. El control de rol (admin) se hace en el servidor de cada página del panel.
@@ -60,6 +61,7 @@ export async function proxy(request: NextRequest) {
 async function presence(pathname: string): Promise<ProductPresence | null> {
   const target = catalogTarget(pathname);
   if (!target) return null;
+  if (target.kind === "content") return contentPageExists(target.folder, target.slug, { ayuda: HELP_PAGES, legales: LEGAL_PAGES }) ? "exists" : "missing";
   return target.kind === "product" ? productPresence(target.slug) : sectionPresence(target.seccion, target.subseccion);
 }
 

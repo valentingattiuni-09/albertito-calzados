@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { catalogTarget, OWN_PAGES, STATIC_FOLDERS } from "../src/lib/catalog-path.ts";
+import { catalogTarget, contentPageExists, OWN_PAGES, STATIC_FOLDERS } from "../src/lib/catalog-path.ts";
+import { HELP_PAGES, LEGAL_PAGES } from "../src/lib/content/pages.ts";
 import { createSectionPresence } from "../src/lib/backoffice/section-presence.ts";
 
 const APP = new URL("../src/app/", import.meta.url).pathname;
@@ -46,10 +47,23 @@ describe("URLs del catálogo (proxy del 404)", () => {
     assert.deepEqual(catalogTarget("/ayuda"), { kind: "section", seccion: "ayuda" });
   });
 
+  it("páginas fijas de ayuda y legales: existen solo las de la lista del código", () => {
+    const pages = { ayuda: HELP_PAGES, legales: LEGAL_PAGES };
+    assert.deepEqual(catalogTarget("/ayuda/envios"), { kind: "content", folder: "ayuda", slug: "envios" });
+    assert.deepEqual(catalogTarget("/legales/terminos"), { kind: "content", folder: "legales", slug: "terminos" });
+    for (const slug of Object.keys(HELP_PAGES)) assert.ok(contentPageExists("ayuda", slug, pages), slug);
+    for (const slug of Object.keys(LEGAL_PAGES)) assert.ok(contentPageExists("legales", slug, pages), slug);
+    assert.ok(contentPageExists("ayuda", "envios", pages));
+    assert.ok(!contentPageExists("legales", "terminos", pages));
+    assert.ok(!contentPageExists("ayuda", "no-existe", pages));
+    assert.ok(!contentPageExists("ayuda", "constructor", pages));
+    assert.ok(!contentPageExists("legales", "envios", pages)); // la de ayuda no vale en legales
+  });
+
   it("deja pasar rutas propias, archivos y lo demás", () => {
     for (const p of [
       "/", "/productos", "/checkout", "/buscar", "/cuenta", "/admin", "/contacto", "/nosotros", "/arrepentimiento",
-      "/ayuda/envios", "/legales/terminos", "/api/search", "/api/checkout", "/checkout/pagar", "/cuenta/x", "/_next/image",
+      "/api/search", "/api/checkout", "/checkout/pagar", "/cuenta/x", "/_next/image",
       "/favicon.ico", "/sitemap.xml", "/robots.txt", "/icon.png", "/brand/logo.svg", "/demo/reel-1.svg", "/logos/x",
       "/hombre/deportivo/x", "/producto/samba/x", "//", "/%E0%A4%A",
     ]) {

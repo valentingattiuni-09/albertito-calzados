@@ -23,7 +23,19 @@ export const STATIC_FOLDERS = new Set([
   "_next",
 ]);
 
-export type CatalogTarget = { kind: "product"; slug: string } | { kind: "section"; seccion: string; subseccion?: string };
+/** Carpetas con páginas fijas del código (src/lib/content/pages.ts): lo que no está en la lista no existe, sin preguntar a la API */
+export const CONTENT_FOLDERS = ["ayuda", "legales"] as const;
+export type ContentFolder = (typeof CONTENT_FOLDERS)[number];
+
+export type CatalogTarget =
+  | { kind: "product"; slug: string }
+  | { kind: "section"; seccion: string; subseccion?: string }
+  | { kind: "content"; folder: ContentFolder; slug: string };
+
+/** ¿Existe la página fija? `pages` son las listas de src/lib/content/pages.ts (se pasan para que esto no dependa de nada) */
+export function contentPageExists(folder: ContentFolder, slug: string, pages: Record<ContentFolder, Record<string, unknown>>): boolean {
+  return Object.hasOwn(pages[folder], slug); // hasOwn: «constructor» o «toString» no son páginas
+}
 
 export function catalogTarget(pathname: string): CatalogTarget | null {
   let parts: string[];
@@ -35,6 +47,7 @@ export function catalogTarget(pathname: string): CatalogTarget | null {
   if (parts.some((p) => !p || p.includes("."))) return null; // raíz, «//» o archivos (favicon.ico, sitemap.xml, /brand/logo.svg…)
   const [first, second] = parts;
   if (parts.length === 2 && first === "producto") return { kind: "product", slug: second };
+  if (parts.length === 2 && (CONTENT_FOLDERS as readonly string[]).includes(first)) return { kind: "content", folder: first as ContentFolder, slug: second };
   if (parts.length === 1 && !OWN_PAGES.has(first)) return { kind: "section", seccion: first };
   if (parts.length === 2 && !STATIC_FOLDERS.has(first)) return { kind: "section", seccion: first, subseccion: second };
   return null; // ruta propia, o más de dos segmentos (sin ruta: Next ya responde 404)
