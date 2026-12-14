@@ -174,6 +174,13 @@ describe("cliente del back office", () => {
     await assert.rejects(h.get("/store/settings"), BackofficeUnavailableError);
   });
 
+  it("sin respaldo (staleOnError: false, el del proxy del 404): si la API se cae, error aunque haya leído antes", async () => {
+    const f = fakeFetch([ok([{ slug: "hombre", children: [] }]), down()]);
+    const h = http(f.fn, { staleOnError: false, retries: 0 });
+    assert.deepEqual(await h.get("/store/navigation"), [{ slug: "hombre", children: [] }]);
+    await assert.rejects(h.get("/store/navigation"), BackofficeUnavailableError);
+  });
+
   it("tiempo máximo de espera: una API que no responde corta y cuenta como caída", async () => {
     const hang = (_u: string, init: RequestInit) =>
       new Promise<Response>((_r, reject) => init.signal!.addEventListener("abort", () => reject(Object.assign(new Error("abort"), { name: "TimeoutError" }))));

@@ -28,6 +28,8 @@ export type HttpOptions = {
   timeoutMs: number;
   /** Reintentos de una lectura (además del primer intento) */
   retries: number;
+  /** Si la API no responde, ¿devolver la última copia buena? (por defecto sí; el proxy del 404 no: decide solo con la API de ahora) */
+  staleOnError?: boolean;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   log?: (message: string) => void;
@@ -68,7 +70,7 @@ export function createBackofficeHttp(opts: HttpOptions) {
     for (let i = 0; i <= opts.retries; i++) {
       try {
         const data = await attempt("GET", path);
-        lastGood.set(path, data);
+        if (opts.staleOnError !== false) lastGood.set(path, data);
         return data as T;
       } catch (e) {
         if (e instanceof BackofficeNotFoundError) throw e;
