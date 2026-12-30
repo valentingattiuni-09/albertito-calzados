@@ -79,7 +79,7 @@ export function NewsletterForm({
 
       <div>
         <label htmlFor={`${id}-birth`} className="mb-1 block text-sm font-semibold">
-          Fecha de nacimiento <span className="font-normal">(opcional, para tu regalo de cumple)</span>
+          Fecha de nacimiento <span className="font-normal">(opcional)</span>
         </label>
         <input id={`${id}-birth`} name="birth_date" type="date" max="2020-12-31" className={field} />
       </div>

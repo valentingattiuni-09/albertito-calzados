@@ -9,7 +9,10 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { getCatalog } from "@/lib/data/catalog";
 import { getHomeBanners, getHomeVideos } from "@/lib/data/home";
 import { getNavigation, getPaymentPromos, getSettings } from "@/lib/data/layout";
+import type { Metadata } from "next";
 import type { PaymentPromo, ProductCard as Card } from "@/lib/data/types";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 function ProductCarousel({ products, promos, label }: { products: Card[]; promos: PaymentPromo[]; label: string }) {
   return (
@@ -124,7 +127,7 @@ export default async function HomePage() {
                 {settings.newsletterPopup.title}
               </h2>
               {settings.newsletterPopup.text.trim() && <p className="mt-3 text-lg">{settings.newsletterPopup.text}.</p>}
-              <p className="mt-2 text-sm text-gris-tinta">Ofertas, lanzamientos y un regalo en tu cumple. Nada más.</p>
+              <p className="mt-2 text-sm text-gris-tinta">Ofertas y lanzamientos. Nada más.</p>
             </div>
             <NewsletterForm source="home" />
           </div>

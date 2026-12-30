@@ -56,7 +56,7 @@ export function BenefitsRow({ promos }: { promos: PaymentPromo[] }) {
     })),
     // Con el back office no hay efectivo
     ...(isBackoffice() ? [{ icon: <CardIcon />, title: "Pagá con Mercado Pago", text: "O con tu tarjeta, en la tienda" }] : [{ icon: <CardIcon />, title: "Pagá en efectivo", text: "Pago Fácil y Rapipago" }]),
-    { icon: <TruckIcon />, title: "Envíos a todo el país", text: "Andreani y Correo Argentino" },
+    { icon: <TruckIcon />, title: "Envíos a todo el país", text: "Correo Argentino, a domicilio o a sucursal" },
     { icon: <SwapIcon />, title: "Cambiá gratis en el local", text: "Edison 15, Villa Mercedes" },
   ];
 

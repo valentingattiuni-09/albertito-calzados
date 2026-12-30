@@ -22,7 +22,7 @@ const LEGALES = [
   ["Políticas de privacidad", "/legales/privacidad"],
 ] as const;
 
-const SHIPPING = ["Andreani", "Correo Argentino"];
+const SHIPPING = ["Correo Argentino"];
 
 function Heading({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-4 text-sm font-bold uppercase tracking-[0.15em]">{children}</h2>;

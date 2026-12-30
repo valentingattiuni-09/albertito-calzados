@@ -19,27 +19,26 @@ export const HELP_PAGES: Record<string, ContentPage> = {
         list: [
           "Elegí tu par, el color y el talle. Si dudás del talle, mirá la guía de talles.",
           "Tocá “Agregar al carrito”. Podés seguir mirando o tocar “Iniciar compra”.",
-          "Completá tus datos, elegí cómo te llega (domicilio, sucursal o retiro en el local) y pagá con tarjeta.",
+          "Completá tus datos, elegí cómo te llega (domicilio, sucursal o retiro en el local) y pagá con Mercado Pago o con tarjeta.",
           "Te llega un mail con el número de pedido. Cuando lo despachamos, te mandamos el seguimiento.",
         ],
       },
       {
         title: "Medios de pago",
         paragraphs: [
-          "Tarjetas de crédito y débito a través de Payway. Las cuotas sin interés vigentes se muestran en cada producto y en el checkout.",
-          "No guardamos los datos de tu tarjeta: el pago se procesa de forma segura en Payway.",
-          "Efectivo en Pago Fácil o Rapipago: al terminar la compra te damos un código de pago. Tenés 3 días para pagarlo y preparamos tu pedido cuando se acredita.",
+          "Podés pagar con Mercado Pago o con tarjeta de crédito o débito a través de Payway. Las cuotas sin interés vigentes se muestran en cada producto y en el checkout.",
+          "No guardamos los datos de tu tarjeta: el pago se procesa de forma segura en Mercado Pago o en Payway.",
         ],
       },
     ],
   },
   envios: {
     title: "Envíos",
-    description: "Andreani y Correo Argentino a todo el país, o retiro gratis en el local.",
+    description: "Correo Argentino a todo el país, o retiro gratis en el local.",
     sections: (s) => [
       {
         paragraphs: [
-          "Enviamos a todo el país con Andreani y Correo Argentino, a domicilio o a sucursal. El costo y el plazo se calculan con tu código postal en el producto, el carrito o el checkout.",
+          "Enviamos a todo el país con Correo Argentino, a domicilio o a sucursal. El costo y el plazo se calculan con tu código postal en el producto, el carrito o el checkout.",
           `También podés retirar gratis en el local: ${s.address}, ${s.city}. Te avisamos por mail cuando esté listo. Traé tu DNI.`,
         ],
       },
@@ -61,7 +60,7 @@ export const HELP_PAGES: Record<string, ContentPage> = {
         list: [
           `Cambiá gratis en el local de ${s.address}, ${s.city}, dentro de los 30 días de recibida la compra.`,
           "El par tiene que estar sin uso, con su caja y etiqueta.",
-          "Si no podés acercarte, escribinos por WhatsApp y coordinamos el envío (el costo del envío corre por tu cuenta, salvo falla).",
+          "Si no podés acercarte, escribinos desde la página de [Contacto](/contacto) y coordinamos el envío (el costo del envío corre por tu cuenta, salvo falla).",
         ],
       },
       {
@@ -115,10 +114,10 @@ export const LEGAL_PAGES: Record<string, ContentPage> = {
   "terminos-y-condiciones": {
     title: "Términos y condiciones",
     description: "Condiciones de uso y de compra en la tienda online de Albertito Calzados.",
-    sections: (s) => [
+    sections: () => [
       {
         paragraphs: [
-          `Estas condiciones rigen las compras en este sitio, operado por Albertito Calzados, con local en ${s.address}, ${s.city}, ${s.province}. [Completar razón social, CUIT y domicilio legal.]`,
+          `Estas condiciones rigen las compras en este sitio, operado por ALBERTITO SRL, CUIT 30-71440501-9, con local en Edison 15, Villa Mercedes, San Luis.`,
           "Al comprar aceptás estas condiciones. Las podemos actualizar; rige la versión vigente al momento de tu compra.",
         ],
       },
