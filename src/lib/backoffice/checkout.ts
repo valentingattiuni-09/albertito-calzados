@@ -11,8 +11,8 @@ type R<T> = Promise<{ status: number; body: T & BoError }>;
 const PAY_TIMEOUT_MS = 25_000;
 const api = () => backoffice();
 
-export const boQuote = (postalCode: string, items: { variantId: string; qty: number }[]): R<BoQuote> =>
-  api().send("POST", "/store/shipping/quote", { postalCode, items: items.map((i) => ({ variantId: i.variantId, quantity: Math.max(1, Math.min(10, Math.floor(i.qty))) })) });
+export const boQuote = (postalCode: string, items: { variantId: string; qty: number }[], province?: string): R<BoQuote> =>
+  api().send("POST", "/store/shipping/quote", { postalCode, ...(province ? { province } : {}), items: items.map((i) => ({ variantId: i.variantId, quantity: Math.max(1, Math.min(10, Math.floor(i.qty))) })) });
 
 export const boBranches = (provider: "andreani" | "micorreo", postalCode: string, province?: string): R<{ provider: string; postalCode: string; branches: BoBranch[] }> =>
   api().send("GET", `/store/shipping/branches?provider=${provider}&postalCode=${encodeURIComponent(postalCode)}${province ? `&province=${encodeURIComponent(province)}` : ""}`);

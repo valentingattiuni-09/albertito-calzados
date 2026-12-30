@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { syncCart } from "@/components/cart/CartDrawer";
 import { PaymentLogo } from "@/components/ui/PaymentLogo";
-import { ShippingQuoter, type QuoteState } from "@/components/shipping/ShippingQuoter";
+import { selectedOption, ShippingQuoter, type QuoteState } from "@/components/shipping/ShippingQuoter";
 import { analytics } from "@/lib/analytics";
 import { setShippingPrefs, useShippingPrefs } from "@/lib/cart/shipping-store";
 import { useCartItems, writeCart } from "@/lib/cart/store";
@@ -114,6 +114,9 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
   const [quote, setQuote] = useState<QuoteState>(null);
   const [address, setAddress] = useState<Address>({ street: "", number: "", floor: "", city: "", province: "San Luis" });
   const [branchId, setBranchId] = useState("");
+  // Sucursal sin lista (envíos por tabla): la que prefiere el cliente, en sus palabras, y su localidad
+  const [branchPreference, setBranchPreference] = useState("");
+  const [branchCity, setBranchCity] = useState("");
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponDraft, setCouponDraft] = useState("");
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
@@ -153,8 +156,13 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
     });
   }, []);
 
-  const option = quote?.options.find((o) => o.id === prefs.optionId) ?? null;
+  // Nunca hay una opción preelegida: vale solo la que se eligió para este CP, provincia y carrito
+  const option = selectedOption(quote, prefs);
   const branchSource = backoffice && option ? branchProviderOf(option.id) : null;
+  // Sucursal en texto libre: el cotizador no trae lista de sucursales
+  const branchByText = option?.service === "sucursal" && option.branchMode === "text";
+  // Con el cotizador por tabla la provincia sale del código postal (o la eligió el cliente al cotizar): no se vuelve a pedir
+  const quotedProvince = quote?.province ?? null;
   // Las sucursales valen solo para la consulta que las pidió (empresa + CP + provincia)
   const branchesKey = branchSource && prefs.cp && (!branchSource.needsProvince || branchProvince) ? `${option?.id}|${prefs.cp}|${branchProvince}` : null;
   const current = branchesState && branchesState.key === branchesKey ? branchesState : null;
@@ -222,6 +230,9 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
       if (!address.street.trim()) e.street = "Completá la calle.";
       if (!address.number.trim()) e.number = "Completá la altura.";
       if (!address.city.trim()) e.city = "Completá la localidad.";
+    } else if (branchByText) {
+      if (!branchCity.trim()) e.branchCity = "Completá la localidad.";
+      if (!branchPreference.trim()) e.branchPreference = "Decinos en qué sucursal preferís retirar.";
     } else if (option.service === "sucursal" && option.branches?.length && !option.branches.some((b) => b.id === branchId)) {
       e.branch = "Elegí la sucursal.";
     } else if (backoffice && option.service === "sucursal" && !boBranches?.some((b) => b.id === branchId)) {
@@ -300,7 +311,7 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
       }
       if (data.number && data.accessToken && (data.paymentStatus === "aprobado" || data.paymentStatus === "pendiente")) {
         writeCart([]);
-        setShippingPrefs({ optionId: null });
+        setShippingPrefs({ optionId: null, optionKey: null });
         // Limpiar los datos de la tarjeta del estado antes de salir
         setCard({ number: "", holderName: "", expMonth: "", expYear: "", cvv: "", holderDni: "" });
         router.push(`/checkout/confirmacion/${data.number}?t=${data.accessToken}${createAccount ? "&cuenta=1" : ""}${data.receipt ? `&r=${data.receipt}` : ""}`);
@@ -323,7 +334,15 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
     const input = {
       customer,
       items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })),
-      shipping: { optionId: option?.id ?? "", cp: prefs.cp, price: option?.price ?? 0, branchId, province: branchProvince || undefined, address: option?.service === "domicilio" ? address : undefined },
+      shipping: {
+        optionId: option?.id ?? "",
+        cp: prefs.cp,
+        price: option?.price ?? 0,
+        branchId,
+        province: quotedProvince?.code ?? (branchProvince || undefined),
+        ...(branchByText ? { branchPreference, city: branchCity } : {}),
+        address: option?.service === "domicilio" ? { ...address, province: quotedProvince?.name ?? address.province } : undefined,
+      },
     };
     let res = boOrder ? await post("/api/checkout/pay", { number: boOrder, payment: p }) : await post("/api/checkout", { input, orderKey: orderKey(), payment: p });
     if (res.action === "retry_new_key") res = await post("/api/checkout", { input, orderKey: orderKey(true), payment: p });
@@ -331,7 +350,7 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
     return res;
   };
   const boDone = (res: PayResponse) => {
-    setShippingPrefs({ optionId: null });
+    setShippingPrefs({ optionId: null, optionKey: null });
     router.push(`/checkout/confirmacion/${res.number}`);
   };
   const boFailure = async (res: PayResponse) => {
@@ -437,7 +456,7 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
           {step === 2 ? (
             <div className="mt-5 space-y-5">
               <ShippingQuoter request={{ items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }} selectable onQuote={setQuote} compact />
-              {errors.shipping && <p className="text-sm font-semibold text-rojo">{errors.shipping}</p>}
+              {errors.shipping && !option && <p className="text-sm font-semibold text-rojo">{errors.shipping}</p>}
 
               {option?.service === "domicilio" && (
                 <fieldset className="grid gap-4 sm:grid-cols-6">
@@ -462,16 +481,20 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
                       <input id={`${id}-city`} autoComplete="address-level2" className={input} value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} {...err("city")} />
                     </Field>
                   </div>
-                  <div className="sm:col-span-2">
-                    <Field id={`${id}-province`} label="Provincia">
-                      <select id={`${id}-province`} autoComplete="address-level1" className={input} value={address.province} onChange={(e) => setAddress({ ...address, province: e.target.value })}>
-                        {PROVINCES.map((p) => (
-                          <option key={p}>{p}</option>
-                        ))}
-                      </select>
-                    </Field>
-                  </div>
-                  <p className="text-sm text-gris-tinta sm:col-span-6">Código postal: {prefs.cp}</p>
+                  {!quotedProvince && (
+                    <div className="sm:col-span-2">
+                      <Field id={`${id}-province`} label="Provincia">
+                        <select id={`${id}-province`} autoComplete="address-level1" className={input} value={address.province} onChange={(e) => setAddress({ ...address, province: e.target.value })}>
+                          {PROVINCES.map((p) => (
+                            <option key={p}>{p}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    </div>
+                  )}
+                  <p className="text-sm text-gris-tinta sm:col-span-6">
+                    {quotedProvince ? `${quotedProvince.name} · ` : ""}Código postal: {prefs.cp}
+                  </p>
                 </fieldset>
               )}
 
@@ -488,7 +511,22 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
                 </Field>
               )}
 
-              {backoffice && option?.service === "sucursal" && (
+              {branchByText && (
+                <fieldset className="grid gap-4">
+                  <legend className="mb-3 text-base font-bold">¿En qué sucursal lo retirás?</legend>
+                  <Field id={`${id}-branchCity`} label="Tu localidad" error={errors.branchCity}>
+                    <input id={`${id}-branchCity`} autoComplete="address-level2" maxLength={80} className={input} value={branchCity} onChange={(e) => setBranchCity(e.target.value)} {...err("branchCity")} />
+                  </Field>
+                  <Field id={`${id}-branchPreference`} label="Sucursal de Correo Argentino que preferís" error={errors.branchPreference}>
+                    <input id={`${id}-branchPreference`} maxLength={120} placeholder="Ej: la del centro, sobre San Martín" className={input} value={branchPreference} onChange={(e) => setBranchPreference(e.target.value)} {...err("branchPreference")} />
+                  </Field>
+                  <p className="text-sm text-gris-tinta">
+                    {quotedProvince ? `${quotedProvince.name} · ` : ""}Código postal: {prefs.cp}. Te confirmamos la sucursal antes de despachar.
+                  </p>
+                </fieldset>
+              )}
+
+              {backoffice && option?.service === "sucursal" && !branchByText && (
                 <div className="space-y-4">
                   {branchSource?.needsProvince && (
                     <Field id={`${id}-branch-province`} label="Provincia de la sucursal">
@@ -537,6 +575,7 @@ export function CheckoutForm({ promos, storeAddress, backoffice = false, whatsap
               <p className="mt-3 text-sm">
                 {option.label}
                 {option.service === "domicilio" && ` · ${address.street} ${address.number}, ${address.city}`}
+                {branchByText && ` · ${branchPreference}, ${branchCity}`}
                 {option.service === "sucursal" && option.branches?.find((b) => b.id === branchId) && ` · ${option.branches.find((b) => b.id === branchId)!.name}`}
                 {backoffice && option.service === "sucursal" && boBranches?.find((b) => b.id === branchId) && ` · ${boBranches.find((b) => b.id === branchId)!.name}`}
               </p>

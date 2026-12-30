@@ -43,11 +43,13 @@ export async function POST(req: NextRequest) {
 
 /** Con el back office: la API cotiza con las empresas (con caché, respaldo por zona y retiro). Necesita las variantes: en la ficha, con el talle elegido. */
 async function quoteWithBackoffice(req: NextRequest) {
-  const body = (await req.json().catch(() => null)) as { cp?: string; items?: { variantId: string; qty: number }[] } | null;
+  const body = (await req.json().catch(() => null)) as { cp?: string; province?: string; items?: { variantId: string; qty: number }[] } | null;
   const cp = normalizeCp(String(body?.cp ?? ""));
   if (!cp) return NextResponse.json({ error: "Revisá el código postal: son 4 números." }, { status: 400 });
   if (!Array.isArray(body?.items) || body.items.length === 0) return NextResponse.json({ error: "Elegí tu talle para calcular el envío." }, { status: 400 });
-  const res = await boQuote(cp, body.items);
+  // La provincia solo viaja cuando el cliente la eligió (CP en más de una provincia): una letra
+  const province = typeof body.province === "string" && /^[A-Z]$/.test(body.province) ? body.province : undefined;
+  const res = await boQuote(cp, body.items, province);
   if (res.status !== 200) return NextResponse.json({ error: errorAction(res.body, res.status).message }, { status: res.status >= 500 ? 503 : res.status });
   return NextResponse.json(toQuoteState(res.body), { headers: { "Cache-Control": "no-store" } });
 }

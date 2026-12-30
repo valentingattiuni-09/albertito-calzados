@@ -15,8 +15,12 @@ export type BoQuoteOption = {
   priceCents: number;
   eta: { min: number; max: number } | null;
   requiresBranch: boolean;
+  free?: boolean;
+  branchMode?: "list" | "text" | null;
 };
-export type BoQuote = { postalCode: string; options: BoQuoteOption[]; warnings: string[] };
+export type BoProvince = { code: string; name: string };
+/** `status: "choose_province"`: el CP está en más de una provincia (o no está en la tabla) y hay que volver a cotizar con una de `provinces` */
+export type BoQuote = { postalCode: string; status?: "ok" | "choose_province"; province?: BoProvince | null; provinces?: BoProvince[]; options: BoQuoteOption[]; warnings: string[] };
 export type BoBranch = { id: string; name: string; address: string; city: string; province: string; postalCode: string; hours: string | null };
 export type BoStoreStatus = "pendiente" | "pagado" | "en_revision" | "enviado" | "entregado" | "cancelado";
 export type BoPaymentView = { method: "MERCADOPAGO" | "PAYWAY"; status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED" | "REFUNDED"; installments: number | null; cardBrand: string | null; last4: string | null };
@@ -36,6 +40,7 @@ export type BoOrderView = {
     eta: { min: number; max: number } | null;
     address: { street: string; number: string; apartment: string | null; city: string; province: string; postalCode: string; notes: string | null } | null;
     branch: BoBranch | null;
+    branchPreference?: string | null;
   };
   items: { variantId: string; brandName: string; productName: string; sku: string; size: string; color: string; quantity: number; listUnitPriceCents: number; unitPriceCents: number; lineTotalCents: number }[];
   subtotalCents: number;
@@ -88,13 +93,23 @@ export type BoError = { statusCode?: number; message?: string | string[]; code?:
 
 // ---------- Envío ----------
 
-const PROVIDER_ID: Record<string, ShippingOption["provider"]> = { andreani: "andreani", micorreo: "correo_argentino", local: "local", respaldo: "fallback" };
+const PROVIDER_ID: Record<string, ShippingOption["provider"]> = { andreani: "andreani", micorreo: "correo_argentino", tabla: "correo_argentino", local: "local", respaldo: "fallback" };
 const SERVICE: Record<BoQuoteOption["method"], ShippingOption["service"]> = { HOME: "domicilio", BRANCH: "sucursal", PICKUP: "retiro" };
 
 /** Cotización de la API → la forma que ya usa la tienda (precios en pesos; el plazo largo en etaDays y el rango en eta). */
-export function toQuoteState(q: BoQuote): { cp: string; options: (ShippingOption & { eta?: { min: number; max: number } | null; boProvider: string })[]; warnings: string[] } {
+export function toQuoteState(q: BoQuote): {
+  cp: string;
+  status: "ok" | "choose_province";
+  province: BoProvince | null;
+  provinces: BoProvince[];
+  options: (ShippingOption & { eta?: { min: number; max: number } | null; boProvider: string })[];
+  warnings: string[];
+} {
   return {
     cp: q.postalCode,
+    status: q.status ?? "ok",
+    province: q.province ?? null,
+    provinces: q.provinces ?? [],
     warnings: q.warnings,
     options: q.options.map((o) => ({
       id: o.id,
@@ -106,6 +121,8 @@ export function toQuoteState(q: BoQuote): { cp: string; options: (ShippingOption
       price: Math.round(o.priceCents / 100),
       etaDays: o.eta ? o.eta.max : null,
       eta: o.eta,
+      free: o.free === true,
+      branchMode: o.branchMode ?? (o.method === "BRANCH" ? "list" : null),
     })),
   };
 }
@@ -127,7 +144,18 @@ export function branchProviderOf(optionId: string): { provider: "andreani" | "mi
 export type CheckoutInput = {
   customer: { email: string; firstName: string; lastName: string; dni: string; phone: string };
   items: { variantId: string; qty: number }[];
-  shipping: { optionId: string; cp: string; price: number; branchId?: string; province?: string; address?: { street: string; number: string; floor?: string; city: string; province: string } };
+  shipping: {
+    optionId: string;
+    cp: string;
+    price: number;
+    branchId?: string;
+    /** Provincia (nombre o letra): la que eligió el cliente al cotizar o la de las sucursales */
+    province?: string;
+    /** Sucursal sin lista: la que prefiere el cliente, en sus palabras, y su localidad */
+    branchPreference?: string;
+    city?: string;
+    address?: { street: string; number: string; floor?: string; city: string; province: string };
+  };
 };
 
 /** El cuerpo de POST /store/orders. El precio del envío va en centavos y solo se COMPARA: la API recotiza. */
@@ -145,7 +173,12 @@ export function toOrderBody(input: CheckoutInput) {
       ...(method === "HOME" && s.address
         ? { address: { street: s.address.street.trim(), number: s.address.number.trim(), ...(s.address.floor?.trim() ? { apartment: s.address.floor.trim() } : {}), city: s.address.city.trim(), province: s.address.province } }
         : {}),
-      ...(method === "BRANCH" ? { branchId: s.branchId ?? "", ...(s.province ? { province: s.province } : {}) } : {}),
+      ...(method === "HOME" && s.province ? { province: s.province } : {}),
+      ...(method === "BRANCH"
+        ? s.branchPreference?.trim()
+          ? { branchPreference: s.branchPreference.trim().slice(0, 120), city: (s.city ?? "").trim().slice(0, 80), ...(s.province ? { province: s.province } : {}) }
+          : { branchId: s.branchId ?? "", ...(s.province ? { province: s.province } : {}) }
+        : {}),
     },
   };
 }
@@ -235,6 +268,8 @@ export function errorAction(e: BoError | null | undefined, status?: number, prov
       return { message: "Esa sucursal ya no está disponible. Elegí otra.", step: 2, action: "requote" };
     case "DELIVERY_UNAVAILABLE":
       return { message: "Esa forma de entrega no está disponible. Elegí otra.", step: 2, action: "requote" };
+    case "BRANCH_PREFERENCE_REQUIRED":
+      return { message: "Completá tu localidad y la sucursal donde preferís retirar.", step: 2 };
     case "PROVINCE_REQUIRED":
     case "PROVINCE_UNKNOWN":
       return { message: "Elegí la provincia para ver las sucursales.", step: 2 };

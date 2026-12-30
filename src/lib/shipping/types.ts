@@ -24,7 +24,13 @@ export type ShippingOption = {
   price: number;
   etaDays: number | null;
   branches?: Branch[];
+  /** Envío gratis por promoción (precio 0): se muestra «Gratis», nunca «$0» */
+  free?: boolean;
+  /** Retiro en sucursal: "list" = se elige de una lista; "text" = el cliente escribe la que prefiere y se confirma después */
+  branchMode?: "list" | "text" | null;
 };
+
+export type Province = { code: string; name: string };
 
 export type ShipmentRequest = {
   orderNumber: string;
