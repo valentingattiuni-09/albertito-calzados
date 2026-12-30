@@ -152,6 +152,9 @@ describe("errores de la API → mensajes en voseo", () => {
       assert.equal(a.action, action, String(body.code));
       assert.equal(a.step, step, String(body.code));
     }
+    // Payway no pudo crear el link: a Mercado Pago, en el mismo paso (el carrito y el pedido siguen)
+    assert.deepEqual(errorAction({ code: "PAYMENT_PROVIDER_ERROR" }, 502, "PAYWAY"), { message: "No pudimos iniciar el pago con tarjeta, probá con Mercado Pago.", step: 3 });
+    assert.equal(errorAction({ code: "PAYMENT_PROVIDER_ERROR" }, 502, "MERCADOPAGO").message, "No pudimos iniciar el pago. Probá de nuevo en unos minutos.");
     assert.equal(errorAction({}, 401).message, "Estamos actualizando la tienda. Probá de nuevo en unos minutos.");
     assert.equal(errorAction(null, 500).message, "No pudimos completar la operación. Probá de nuevo en unos minutos.");
   });

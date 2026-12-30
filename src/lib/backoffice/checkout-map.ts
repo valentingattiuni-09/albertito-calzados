@@ -212,7 +212,10 @@ export type ErrorAction = {
 
 const pesosAR = (cents: number) => `$${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(Math.round(cents / 100))}`;
 
-export function errorAction(e: BoError | null | undefined, status?: number): ErrorAction {
+/** Si Payway no pudo crear el link (o el pago con tarjeta no arrancó): que el cliente pase a Mercado Pago sin perder el carrito ni el pedido */
+export const PAYWAY_FALLBACK_MESSAGE = "No pudimos iniciar el pago con tarjeta, probá con Mercado Pago.";
+
+export function errorAction(e: BoError | null | undefined, status?: number, provider?: "PAYWAY" | "MERCADOPAGO"): ErrorAction {
   const code = e?.code ?? "";
   switch (code) {
     case "OUT_OF_STOCK":
@@ -260,6 +263,7 @@ export function errorAction(e: BoError | null | undefined, status?: number): Err
     case "PROVIDER_UNAVAILABLE":
       return { message: "Este medio de pago no está disponible ahora. Probá con otro.", step: 3, action: "reload_installments" };
     case "PAYMENT_PROVIDER_ERROR":
+      if (provider === "PAYWAY") return { message: PAYWAY_FALLBACK_MESSAGE, step: 3 };
       return { message: "No pudimos iniciar el pago. Probá de nuevo en unos minutos.", step: 3 };
     case "RESUME_EXPIRED":
       return { message: "El link venció. Armá el pedido de nuevo en la tienda.", action: "new_order" };
