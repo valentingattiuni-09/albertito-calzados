@@ -9,8 +9,12 @@ import { useSyncExternalStore } from "react";
 const KEY = "albertito:shipping";
 const EVENT = "albertito:shipping-change";
 
-export type ShippingPrefs = { cp: string; optionId: string | null };
-const EMPTY: ShippingPrefs = { cp: "", optionId: null };
+/**
+ * `province`: la letra de la provincia que eligió el cliente cuando su CP está en más de una.
+ * `optionKey`: para qué CP, provincia y carrito se eligió `optionId`; si algo de eso cambia, hay que elegir de nuevo.
+ */
+export type ShippingPrefs = { cp: string; optionId: string | null; province: string | null; optionKey: string | null };
+const EMPTY: ShippingPrefs = { cp: "", optionId: null, province: null, optionKey: null };
 let cache: { raw: string | null; value: ShippingPrefs } = { raw: null, value: EMPTY };
 
 function read(): ShippingPrefs {
@@ -24,13 +28,17 @@ function read(): ShippingPrefs {
   let value = EMPTY;
   try {
     const p = raw ? JSON.parse(raw) : null;
-    if (p && typeof p.cp === "string") value = { cp: p.cp, optionId: typeof p.optionId === "string" ? p.optionId : null };
+    const str = (v: unknown) => (typeof v === "string" ? v : null);
+    if (p && typeof p.cp === "string") value = { cp: p.cp, optionId: str(p.optionId), province: str(p.province), optionKey: str(p.optionKey) };
   } catch {
     value = EMPTY;
   }
   cache = { raw, value };
   return value;
 }
+
+/** Lo guardado en este momento (para leerlo fuera del render) */
+export const readShippingPrefs = (): ShippingPrefs => read();
 
 export function setShippingPrefs(next: Partial<ShippingPrefs>) {
   const value = { ...read(), ...next };

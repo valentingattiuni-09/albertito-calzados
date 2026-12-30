@@ -60,6 +60,40 @@ describe("envío", () => {
     );
   });
 
+  it("envíos por tabla: gratis, sucursal en texto libre, provincia a elegir y solo retiro", () => {
+    const q = toQuoteState({
+      postalCode: "5500",
+      status: "ok",
+      province: { code: "M", name: "Mendoza" },
+      provinces: [],
+      warnings: [],
+      options: [
+        { id: "tabla:domicilio", method: "HOME", provider: "tabla", providerName: "Correo Argentino", label: "Correo Argentino a domicilio", priceCents: 0, eta: null, requiresBranch: false, free: true, branchMode: null },
+        { id: "tabla:sucursal", method: "BRANCH", provider: "tabla", providerName: "Correo Argentino", label: "Correo Argentino: retiro en sucursal", priceCents: 870000, eta: null, requiresBranch: false, free: false, branchMode: "text" },
+        { id: "local:retiro", method: "PICKUP", provider: "local", providerName: "Albertito", label: "Retiro en el local", priceCents: 0, eta: null, requiresBranch: false, free: false, branchMode: null },
+      ],
+    });
+    assert.deepEqual([q.status, q.province, q.provinces], ["ok", { code: "M", name: "Mendoza" }, []]);
+    assert.deepEqual(
+      q.options.map((o) => [o.id, o.provider, o.price, o.free, o.branchMode]),
+      [
+        ["tabla:domicilio", "correo_argentino", 0, true, null],
+        ["tabla:sucursal", "correo_argentino", 8700, false, "text"],
+        ["local:retiro", "local", 0, false, null],
+      ],
+    );
+    // No hay lista de sucursales para la tabla
+    assert.equal(branchProviderOf("tabla:sucursal"), null);
+
+    const ask = toQuoteState({ postalCode: "2000", status: "choose_province", province: null, provinces: [{ code: "E", name: "Entre Ríos" }, { code: "S", name: "Santa Fe" }], warnings: [], options: [] });
+    assert.equal(ask.status, "choose_province");
+    assert.deepEqual(ask.provinces.map((p) => p.code), ["E", "S"]);
+
+    // Una API anterior (sin los campos nuevos): todo como antes
+    const old = toQuoteState({ postalCode: "5730", warnings: [], options: [{ id: "micorreo:sucursal", method: "BRANCH", provider: "micorreo", providerName: "Correo Argentino", label: "x", priceCents: 100, eta: null, requiresBranch: true }] });
+    assert.deepEqual([old.status, old.province, old.provinces, old.options[0].free, old.options[0].branchMode], ["ok", null, [], false, "list"]);
+  });
+
   it("sucursales: qué empresa y si hace falta la provincia (Correo Argentino)", () => {
     assert.deepEqual(branchProviderOf("micorreo:sucursal"), { provider: "micorreo", needsProvince: true });
     assert.deepEqual(branchProviderOf("andreani:sucursal"), { provider: "andreani", needsProvince: false });
@@ -81,6 +115,23 @@ describe("cuerpo del pedido", () => {
   it("sucursal de Correo: branchId y provincia; retiro: sin dirección", () => {
     assert.deepEqual(toOrderBody({ customer, items, shipping: { optionId: "micorreo:sucursal", cp: "5730", price: 4500, branchId: "b1", province: "San Luis" } }).delivery, { method: "BRANCH", optionId: "micorreo:sucursal", quotedCents: 450000, postalCode: "5730", branchId: "b1", province: "San Luis" });
     assert.deepEqual(toOrderBody({ customer, items, shipping: { optionId: "local:retiro", cp: "5730", price: 0 } }).delivery, { method: "PICKUP", optionId: "local:retiro", quotedCents: 0, postalCode: "5730" });
+  });
+});
+
+describe("cuerpo del pedido con envío por tabla", () => {
+  const customer = { email: "ana@mail.test", firstName: "Ana", lastName: "Pérez", dni: "30123456", phone: "2657000000" };
+  const items = [{ variantId: "v1", qty: 1 }];
+  it("domicilio: va la provincia con la que se cotizó; gratis = 0 centavos", () => {
+    const b = toOrderBody({ customer, items, shipping: { optionId: "tabla:domicilio", cp: "2000", price: 0, province: "S", address: { street: "Mitre", number: "1", city: "Rosario", province: "Santa Fe" } } });
+    assert.deepEqual(b.delivery, { method: "HOME", optionId: "tabla:domicilio", quotedCents: 0, postalCode: "2000", address: { street: "Mitre", number: "1", city: "Rosario", province: "Santa Fe" }, province: "S" });
+  });
+  it("sucursal: localidad y sucursal preferida en texto libre, sin branchId", () => {
+    const b = toOrderBody({ customer, items, shipping: { optionId: "tabla:sucursal", cp: "5500", price: 8700, branchId: "", province: "M", branchPreference: "  la del centro ", city: " Godoy Cruz " } });
+    assert.deepEqual(b.delivery, { method: "BRANCH", optionId: "tabla:sucursal", quotedCents: 870000, postalCode: "5500", branchPreference: "la del centro", city: "Godoy Cruz", province: "M" });
+  });
+  it("los errores de la API mandan al paso de entrega", () => {
+    assert.deepEqual(errorAction({ code: "BRANCH_PREFERENCE_REQUIRED" }), { message: "Completá tu localidad y la sucursal donde preferís retirar.", step: 2 });
+    assert.equal(errorAction({ code: "SHIPPING_CHANGED", currentCents: 1150000 }).action, "requote");
   });
 });
 

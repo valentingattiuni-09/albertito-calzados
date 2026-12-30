@@ -122,6 +122,8 @@ export async function BoConfirmation({ numero }: { numero: Promise<string> }) {
             ? `Retirás en el local: ${[d.address?.street, d.address?.number, d.address?.city].filter(Boolean).join(" ")}. Te avisamos cuando esté listo. Traé tu DNI.`
             : d.method === "BRANCH" && d.branch
               ? `Retirás en la sucursal ${d.branch.name}: ${d.branch.address}, ${d.branch.city}.`
+              : d.method === "BRANCH" && d.branchPreference
+                ? `Retirás en una sucursal de Correo Argentino. Tu preferida: ${d.branchPreference}. Te confirmamos la sucursal antes de despachar.`
               : d.address
                 ? `Te lo mandamos a ${d.address.street} ${d.address.number}${d.address.apartment ? ` ${d.address.apartment}` : ""}, ${d.address.city}.`
                 : ""}

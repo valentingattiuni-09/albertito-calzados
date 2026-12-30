@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaymentsSoon } from "@/components/checkout/PaymentsSoon";
 import { PaymentLogo } from "@/components/ui/PaymentLogo";
-import { ShippingQuoter, type QuoteState } from "@/components/shipping/ShippingQuoter";
+import { selectedOption, ShippingQuoter, type QuoteState } from "@/components/shipping/ShippingQuoter";
 import { CloseIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
 import { useShippingPrefs } from "@/lib/cart/shipping-store";
 import { useCartItems, writeCart, type CartItem } from "@/lib/cart/store";
@@ -90,7 +90,7 @@ export function CartDrawer({ promos, checkoutClosed, backoffice = false, whatsap
   const remove = (variantId: string) => writeCart(items.filter((i) => i.variantId !== variantId));
 
   const subtotal = items.reduce((n, i) => n + i.price * i.qty, 0);
-  const option = quote?.options.find((o) => o.id === prefs.optionId) ?? null;
+  const option = selectedOption(quote, prefs);
   const total = subtotal + (option?.price ?? 0);
   const cuota = bestInstallment(total, promos);
   const count = items.reduce((n, i) => n + i.qty, 0);
