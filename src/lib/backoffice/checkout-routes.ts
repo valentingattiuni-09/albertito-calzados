@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { boCreateOrder, boPay, boPaymentOptions, type BoPayPayload } from "./checkout";
-import { errorAction, isOrderNumber, PAYMENTS_SOON_MESSAGE, paymentsAvailable, payOutcome, toOrderBody, type BoError, type CheckoutInput } from "./checkout-map";
+import { errorAction, isOrderNumber, PAYMENTS_SOON_MESSAGE, PAYWAY_FALLBACK_MESSAGE, paymentsAvailable, payOutcome, toOrderBody, type BoError, type CheckoutInput } from "./checkout-map";
 import { BackofficeUnavailableError } from "./http";
 import { readOrderToken, saveOrderToken } from "./order-cookie";
 
@@ -9,8 +9,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 /** Error de la API → { ok:false, message, step, action, code } para el navegador (sin datos de la API más allá del código y, si aplica, el precio nuevo). */
-export function fail(status: number, body: BoError | null) {
-  const a = errorAction(body, status);
+export function fail(status: number, body: BoError | null, provider?: "PAYWAY" | "MERCADOPAGO") {
+  const a = errorAction(body, status, provider);
   return json({ ok: false, code: body?.code ?? null, ...a, ...(typeof body?.currentCents === "number" ? { currentPrice: Math.round(body.currentCents / 100) } : {}) }, status >= 500 ? 502 : status === 401 || status === 403 ? 503 : status);
 }
 
@@ -36,7 +36,7 @@ export async function payWithCookie(number: string, payment: PaymentBody | undef
   if (!payment?.attemptKey || !UUID.test(payment.attemptKey)) return json({ ok: false, message: "Probá de nuevo." }, 400);
   try {
     const res = await boPay(number, token, payment.attemptKey, payload);
-    if (res.status !== 200) return fail(res.status, res.body);
+    if (res.status !== 200) return fail(res.status, res.body, payload.provider);
     const outcome = payOutcome(res.body);
     return json({
       ok: outcome !== "rechazado" && outcome !== "error",
@@ -50,7 +50,9 @@ export async function payWithCookie(number: string, payment: PaymentBody | undef
             ? "Tu pago no se aprobó. Probá con otra tarjeta o con Mercado Pago."
             : "Tu pago no se aprobó y llegaste al máximo de intentos. Armá el pedido de nuevo."
           : outcome === "error"
-            ? "No pudimos iniciar el pago. Probá de nuevo en unos minutos."
+            ? payload.provider === "PAYWAY"
+              ? PAYWAY_FALLBACK_MESSAGE
+              : "No pudimos iniciar el pago. Probá de nuevo en unos minutos."
             : undefined,
       action: outcome === "rechazado" && res.body.attemptsLeft === 0 ? "new_order" : undefined,
     });
