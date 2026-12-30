@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { brandToApi, installmentsFor, type BoPaymentOptions } from "@/lib/backoffice/checkout-map";
+import { brandToApi, installmentsFor, type BoPaymentOptions, defaultProvider } from "@/lib/backoffice/checkout-map";
 import { PaymentsSoon } from "@/components/checkout/PaymentsSoon";
 import { formatPrice } from "@/lib/format";
 import { detectBrand, tokenizeForBackoffice, validateCard, type CardInput } from "@/lib/payments/client";
@@ -54,7 +54,7 @@ export function BoPaymentStep({ total, submit, onDone, onFailure, whatsappNumber
       .then((o: BoPaymentOptions) => {
         if (cancel) return;
         setOpts(o);
-        setProvider((p) => (p && o.providers.some((x) => x.id === p) ? p : (o.providers.find((x) => x.id === "PAYWAY")?.id ?? o.providers[0]?.id ?? null)));
+        setProvider((p) => (p && o.providers.some((x) => x.id === p) ? p : defaultProvider(o.providers)));
       })
       .catch(() => !cancel && setLoadError("No pudimos cargar los medios de pago. Probá de nuevo."));
     return () => {

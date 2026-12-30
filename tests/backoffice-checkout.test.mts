@@ -31,6 +31,7 @@ import {
   toQuoteState,
   type BoPaymentOptions,
   type BoPayResult,
+  defaultProvider,
 } from "../src/lib/backoffice/checkout-map.ts";
 import { BackofficeUnavailableError, createBackofficeHttp } from "../src/lib/backoffice/http.ts";
 
@@ -120,6 +121,17 @@ describe("pago", () => {
     assert.equal(payOutcome({ ...base, order: { ...base.order, storeStatus: "en_revision" } }), "revision");
     assert.equal(payOutcome({ ...base, provider: "MERCADOPAGO", mode: "REDIRECT", status: "STARTED", redirectUrl: "https://mp.test/x", order: { ...base.order, storeStatus: "pendiente" } }), "redirect");
     assert.equal(payOutcome({ ...base, status: "ERROR", order: { ...base.order, storeStatus: "pendiente" } }), "error");
+  });
+});
+
+describe("medio por defecto", () => {
+  it("Mercado Pago si está activo; si no, el primero", () => {
+    const pw = { id: "PAYWAY" as const, mode: "REDIRECT" as const, publicKey: null };
+    const mp = { id: "MERCADOPAGO" as const, mode: "REDIRECT" as const, publicKey: null };
+    assert.equal(defaultProvider([pw, mp]), "MERCADOPAGO");
+    assert.equal(defaultProvider([mp, pw]), "MERCADOPAGO");
+    assert.equal(defaultProvider([pw]), "PAYWAY");
+    assert.equal(defaultProvider([]), null);
   });
 });
 
