@@ -172,6 +172,11 @@ export const brandLabel = (b: string | null) => (b ? (BRAND_LABEL[b] ?? "Tarjeta
  * Cuotas que se ofrecen: «1 pago» siempre; débito, solo 1. Payway: los planes de esa marca o de cualquier marca. Mercado Pago: los suyos (es el máximo
  * que se ofrece en su sitio). La API vuelve a validarlas antes de cobrar.
  */
+/** Medio elegido de entrada en el checkout: Mercado Pago si está activo; si no, el primero que haya */
+export function defaultProvider(providers: BoPaymentOptions["providers"]): "MERCADOPAGO" | "PAYWAY" | null {
+  return providers.find((x) => x.id === "MERCADOPAGO")?.id ?? providers[0]?.id ?? null;
+}
+
 export function installmentsFor(opts: BoPaymentOptions, provider: "PAYWAY" | "MERCADOPAGO", webBrand: string | null): number[] {
   const brand = webBrand ? brandToApi(webBrand) : null;
   if (provider === "PAYWAY" && (!brand || opts.brands.debit.includes(brand))) return [1];
