@@ -18,6 +18,8 @@ export type NavSection = {
   promo: { title: string; link: string; image: string | null } | null;
   banner: CategoryBanner;
   children: NavSubsection[];
+  /** Solo en el menú de secciones: sin desplegable (ver lib/nav-menu.ts) */
+  menuHidden?: boolean;
 };
 
 export type PaymentPromo = {

@@ -104,7 +104,7 @@ function TopbarForm({ msg, onDone }: { msg?: AdminTopbar; onDone: () => void }) 
     <ActionForm dispatch={action} pending={pending} className="space-y-3 rounded-xl border-2 border-azul p-4">
       {msg && <input type="hidden" name="id" value={msg.id} />}
       <Field label="Mensaje" htmlFor="t-text" error={e.text}>
-        <input id="t-text" name="text" defaultValue={msg?.text} maxLength={120} className={inputCls} placeholder="Envíos a todo el país con Andreani y Correo Argentino" />
+        <input id="t-text" name="text" defaultValue={msg?.text} maxLength={120} className={inputCls} placeholder="Envíos a todo el país con Correo Argentino" />
       </Field>
       <Field label="Link (opcional)" htmlFor="t-link" error={e.link}>
         <input id="t-link" name="link" defaultValue={msg?.link ?? ""} className={inputCls} placeholder="/ayuda/envios" />

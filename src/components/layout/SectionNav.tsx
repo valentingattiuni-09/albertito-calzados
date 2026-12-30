@@ -36,7 +36,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
     <nav aria-label="Secciones" className="relative border-b border-azul/15 bg-blanco" onMouseLeave={() => schedule(null, CLOSE_DELAY)}>
       <ul className="no-scrollbar mx-auto flex max-w-tienda items-stretch justify-between overflow-x-auto px-1 sm:justify-center sm:gap-2 sm:px-2 lg:gap-6">
         {sections.map((s) => {
-          const hasMenu = s.kind === "offers" || s.children.length > 0;
+          const hasMenu = !s.menuHidden && (s.kind === "offers" || s.children.length > 0);
           const open = openSlug === s.slug;
           return (
             <li
@@ -73,7 +73,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
         })}
       </ul>
 
-      {sections.map((s) => (
+      {sections.filter((s) => !s.menuHidden).map((s) => (
         <MegaMenu
           key={s.id}
           section={s}
